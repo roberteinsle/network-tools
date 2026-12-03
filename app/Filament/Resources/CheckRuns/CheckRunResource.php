@@ -75,6 +75,7 @@ class CheckRunResource extends Resource
                         fn (?CheckRun $record) => $record?->domain?->name,
                         fn (?CheckRun $record) => $record?->results ?? [],
                         fn (?CheckRun $record) => $record?->finished_at?->format('d.m.Y H:i'),
+                        fn (?CheckRun $record) => $record?->domain?->copilotContext(),
                     ),
                 ]),
         ])->columns(1);

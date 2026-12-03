@@ -103,10 +103,16 @@ class CopilotTest extends TestCase
         $this->assertStringContainsString('Prüfung „CAA“', $single);
         $this->assertStringContainsString('- SPF: Fehler', $single);
 
-        $export = CopilotPrompt::export('example.com', self::RESULTS, '17.11.2026 16:00');
+        $export = CopilotPrompt::export('example.com', self::RESULTS, '17.11.2026 16:00', ['DNS-Verwaltung' => 'Cloudflare', 'Kunde' => null]);
         $this->assertStringContainsString('Stand: 17.11.2026 16:00', $export);
-        $this->assertStringContainsString('## MX – OK', $export);
+        $this->assertStringContainsString('Zuerst angehen', $export);
+        $this->assertStringContainsString('Nicht prüfbar', $export);
+        $this->assertStringContainsString("## Kontext\n- DNS-Verwaltung: Cloudflare", $export);
+        $this->assertStringNotContainsString('Kunde:', $export);
         $this->assertStringContainsString('v=spf1 include:a', $export);
+        // OK-Prüfungen nur als Überblickzeile, nicht als eigener Block
+        $this->assertStringNotContainsString('## MX – OK', $export);
+        $this->assertStringContainsString('- MX: OK – 2 MX-Hosts', $export);
     }
 
     #[Test]

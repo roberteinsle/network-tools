@@ -146,6 +146,23 @@ class Domain extends Model
         return $nameservers !== [] ? 'nicht erkannt ('.implode(', ', $nameservers).')' : null;
     }
 
+    /**
+     * Angaben zur Domain für KI-Copilot und Export, damit Empfehlungen zum Anbieter passen.
+     *
+     * @return array<string, ?string>
+     */
+    public function copilotContext(): array
+    {
+        $dkim = array_map(fn (DkimProvider $p) => $p->getLabel(), $this->effectiveDkimProviders());
+
+        return [
+            'Kunde' => $this->customer?->name,
+            'DNS-Verwaltung' => $this->dnsProviderInfo(),
+            'Registrar' => $this->registrarInfo(),
+            'DKIM-Anbieter' => $dkim !== [] ? implode(', ', $dkim) : null,
+        ];
+    }
+
     private function latestResult(CheckType $type): ?CheckResult
     {
         return $this->latestRun?->results->first(fn (CheckResult $r) => $r->check === $type);
