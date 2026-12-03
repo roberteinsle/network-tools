@@ -15,6 +15,7 @@ enum DnsTool: string
     // Werkzeuge
     case Mx = 'mx';
     case Ip = 'ip';
+    case IpInfo = 'ip-info';
     case Nameserver = 'ns';
     case Soa = 'soa';
     case Cname = 'cname';
@@ -48,6 +49,7 @@ enum DnsTool: string
         return match ($this) {
             self::Mx => 'MX-Lookup',
             self::Ip => 'IP',
+            self::IpInfo => 'IP-Info',
             self::Nameserver => 'Nameserver',
             self::Soa => 'SOA',
             self::Cname => 'CNAME',
@@ -72,6 +74,7 @@ enum DnsTool: string
         return match ($this) {
             self::Mx => 'Mailserver einer Domain inklusive Priorität und Adressen.',
             self::Ip => 'IPv4- und IPv6-Adressen laut autoritativen Nameservern und den zehn verbreitetsten öffentlichen Resolvern.',
+            self::IpInfo => 'Standort, Provider (ASN), Netzblock mit Abuse-Kontakt und Reverse DNS einer IP-Adresse oder eines Hostnamens – ohne Eingabe für die eigene Adresse.',
             self::Nameserver => 'Zuständige Nameserver der Zone mit Adressen und SOA-Serial je Server.',
             self::Soa => 'Zonen-Informationen: primärer Nameserver, Admin, Serial und TTLs.',
             self::Cname => 'Alias-Ziel eines Namens und die komplette CNAME-Kette.',
@@ -106,6 +109,7 @@ enum DnsTool: string
         return match ($this) {
             self::Mx => Heroicon::OutlinedInboxStack,
             self::Ip => Heroicon::OutlinedMagnifyingGlass,
+            self::IpInfo => Heroicon::OutlinedGlobeEuropeAfrica,
             self::Nameserver => Heroicon::OutlinedServerStack,
             self::Soa => Heroicon::OutlinedInformationCircle,
             self::Cname => Heroicon::OutlinedArrowUturnRight,
@@ -145,6 +149,7 @@ enum DnsTool: string
     {
         return match ($this) {
             self::Ptr => 'IP-Adresse oder Hostname',
+            self::IpInfo => 'IP-Adresse oder Hostname (leer = eigene Adresse)',
             self::Srv => 'Domain oder SRV-Name',
             self::Ip, self::Cname, self::Txt, self::Caa, self::Trace, self::Dnssec => 'Hostname',
             default => 'Domain',
@@ -155,6 +160,7 @@ enum DnsTool: string
     {
         return match ($this) {
             self::Ptr => '192.0.2.10',
+            self::IpInfo => '8.8.8.8 oder www.beispiel.de',
             self::Ip, self::Cname, self::Trace, self::Dnssec => 'www.beispiel.de',
             default => 'beispiel.de',
         };

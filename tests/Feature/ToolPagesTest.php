@@ -16,6 +16,7 @@ use App\Services\Lookup\DnsTrace;
 use App\Support\Dns\DnsResolver;
 use App\Support\Dns\NameserverProbe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -46,6 +47,8 @@ class ToolPagesTest extends TestCase
         '_imaps._tcp.example.com. 3600 IN SRV 0 1 993 web.example.com.',
         '_autodiscover._tcp.example.com. 3600 IN SRV 0 0 443 gone.example.com.',
         '10.113.0.203.in-addr.arpa. 300 IN PTR web.example.com.',
+        '8.8.8.8.in-addr.arpa. 300 IN PTR dns.google.',
+        'dns.google. 300 IN A 8.8.8.8',
         'example.com. 3600 IN DS 20326 8 2 49AAC11D7B6F6446702E54A1607371607A1A41855200FD2CE1CDDE32F24E8FB5',
         'web.example.com. 300 IN RRSIG A 13 3 300 20991231000000 20261101000000 4242 example.com. c2lnbmF0dXJl',
     ];
@@ -266,5 +269,77 @@ class ToolPagesTest extends TestCase
 
         $this->assertDatabaseCount('domains', 0);
         Mail::assertNothingSent();
+    }
+
+    private function fakeIpServices(): void
+    {
+        Http::fake([
+            'ipinfo.io/8.8.8.8/json' => Http::response([
+                'ip' => '8.8.8.8', 'city' => 'Mountain View', 'region' => 'California', 'country' => 'US',
+                'loc' => '37.4056,-122.0775', 'org' => 'AS15169 Google LLC', 'postal' => '94043',
+                'timezone' => 'America/Los_Angeles', 'anycast' => true,
+            ]),
+            'rdap.org/ip/8.8.8.8' => Http::response([
+                'handle' => 'NET-8-8-8-0-2', 'name' => 'GOGL', 'port43' => 'whois.arin.net',
+                'cidr0_cidrs' => [['v4prefix' => '8.8.8.0', 'length' => 24]],
+                'entities' => [['roles' => ['registrant'], 'entities' => [[
+                    'roles' => ['abuse'],
+                    'vcardArray' => ['vcard', [['fn', [], 'text', 'Abuse'], ['email', [], 'text', 'network-abuse@google.com']]],
+                ]]]],
+            ]),
+        ]);
+    }
+
+    #[Test]
+    public function ip_info_shows_location_provider_network_and_reverse_dns(): void
+    {
+        $this->fakeIpServices();
+
+        $this->tool(DnsTool::IpInfo, ['name' => '8.8.8.8'])
+            ->assertSee('Mountain View')
+            ->assertSee('Vereinigte Staaten')
+            ->assertSee('AS15169')
+            ->assertSee('Google LLC')
+            ->assertSee('8.8.8.0/24')
+            ->assertSee('network-abuse@google.com')
+            ->assertSee('dns.google')
+            ->assertSee('Anycast')
+            ->assertSee('37.4056')
+            ->assertDontSee('Deine Verbindung');
+
+        // zweiter Aufruf aus dem Cache
+        $this->tool(DnsTool::IpInfo, ['name' => '8.8.8.8'])->assertSee('Mountain View');
+        Http::assertSentCount(2);
+    }
+
+    #[Test]
+    public function ip_info_without_input_shows_the_own_address_and_connection(): void
+    {
+        $this->fakeIpServices();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
+            ->withHeader('X-XSRF-TOKEN', 'geheimes-token-123')
+            ->get('/admin/tools/ip-info')
+            ->assertOk()
+            ->assertSee('Deine Adresse')
+            ->assertSee('Deine Verbindung')
+            ->assertSee('Mountain View')
+            ->assertSee('user-agent')
+            ->assertDontSee('geheimes-token-123');
+
+        $this->get('/admin/tools/ip-info?q=dns.google')->assertOk()->assertSee('8.8.8.8')->assertDontSee('Deine Adresse');
+    }
+
+    #[Test]
+    public function ip_info_skips_geo_data_for_private_addresses_and_validates_input(): void
+    {
+        Http::fake();
+
+        $this->tool(DnsTool::IpInfo, ['name' => '10.0.0.1'])->assertSee('Privat/reserviert');
+        $this->tool(DnsTool::IpInfo, ['name' => 'web.example.com'])->assertSee('203.0.113.10');
+        $this->tool(DnsTool::IpInfo, ['name' => 'nx.example.com'])->assertSee('keine IP-Adressen gefunden');
+        Http::assertNothingSent();
+
+        Livewire::test(Tool::class, ['tool' => 'ip-info'])->fillForm(['name' => 'kein gültiger wert'])->call('lookup')->assertHasFormErrors(['name']);
     }
 }

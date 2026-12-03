@@ -14,6 +14,8 @@ class RdapClient
 {
     private const BOOTSTRAP = 'https://data.iana.org/rdap/dns.json';
 
+    private const IP_REDIRECTOR = 'https://rdap.org/ip/';
+
     public function serverFor(string $domain): ?string
     {
         $map = Cache::remember('rdap.bootstrap', now()->addDay(), function () {
@@ -73,5 +75,53 @@ class RdapClient
             'status' => array_values($data['status'] ?? []),
             'server' => $server,
         ];
+    }
+
+    /**
+     * Netzblock einer IP-Adresse bei der zuständigen Registry (RIPE, ARIN …) über den
+     * rdap.org-Redirector: Netzname, Bereich, Land und Abuse-Kontakt.
+     *
+     * @return array{name:?string, handle:?string, range:?string, country:?string, abuse:?string, registry:?string}|null
+     */
+    public function ip(string $ip): ?array
+    {
+        $response = Http::timeout(15)->accept('application/rdap+json')->get(self::IP_REDIRECTOR.$ip);
+        if ($response->status() === 404) {
+            return null;
+        }
+        $data = $response->throw()->json();
+
+        $range = isset($data['startAddress'], $data['endAddress']) ? $data['startAddress'].' – '.$data['endAddress'] : null;
+        if ($cidr = $data['cidr0_cidrs'][0] ?? null) {
+            $range = ($cidr['v4prefix'] ?? $cidr['v6prefix'] ?? '').'/'.($cidr['length'] ?? '');
+        }
+
+        return [
+            'name' => $data['name'] ?? null,
+            'handle' => $data['handle'] ?? null,
+            'range' => $range,
+            'country' => isset($data['country']) ? strtoupper($data['country']) : null,
+            'abuse' => self::abuseMail($data['entities'] ?? []),
+            'registry' => isset($data['port43']) ? preg_replace('/^whois\./', '', (string) $data['port43']) : null,
+        ];
+    }
+
+    /** E-Mail der Entität mit Rolle „abuse“ (auch verschachtelt, wie bei ARIN). */
+    private static function abuseMail(array $entities): ?string
+    {
+        foreach ($entities as $entity) {
+            if (in_array('abuse', $entity['roles'] ?? [], true)) {
+                foreach ($entity['vcardArray'][1] ?? [] as $field) {
+                    if (($field[0] ?? null) === 'email' && is_string($field[3] ?? null)) {
+                        return $field[3];
+                    }
+                }
+            }
+            if ($nested = self::abuseMail($entity['entities'] ?? [])) {
+                return $nested;
+            }
+        }
+
+        return null;
     }
 }

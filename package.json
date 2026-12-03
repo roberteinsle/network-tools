@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "@laravel/passkeys": "^0.4.1"
+        "@laravel/passkeys": "^0.4.1",
+        "leaflet": "^1.9.4"
     }
 }

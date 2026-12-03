@@ -34,6 +34,7 @@ A scheduler queues due domains every five minutes, and a worker runs all enabled
 - **Alerts on real changes only:** a mail goes out when a check gets worse, is fixed or its records change. Timeouts and resolver hiccups never trigger an alert.
 - **Built for many domains:** group domains by customer, inherit DKIM providers, and send alerts to global, customer and domain recipients, with a mail level per customer (all changes, from warning, errors only, none).
 - **AI copilot:** recommendations for every error, warning and hint from Claude, ChatGPT, Gemini, OpenRouter or a self-hosted model – or export the current state for any AI chat.
+- **IP info:** your own public address at a glance, or any IP/host name: location on an OpenStreetMap map, provider and ASN, network block with abuse contact, reverse DNS.
 - **Tools on demand:** DNS records (MX, IP, name servers, SOA, CNAME, TXT, CAA, SRV), mail security (SPF, DMARC, DKIM, MTA-STS, TLS-RPT, DANE), reverse DNS and troubleshooting (trace from the root servers, RRSIG signatures, DS) for any name, without adding it.
 - **Everything in the backend:** SMTP, recipients, thresholds, intervals, resolvers and the Spamhaus DQS key are configured in the UI. Secrets are stored encrypted.
 
@@ -64,7 +65,7 @@ Everything else – every field, setting and alert rule – is in the **[wiki](h
 
 ## Privacy & security
 
-network-tools runs on your server and only contacts the resolvers, registries, blacklists and hosts the checks need. There is no telemetry, and the optional AI copilot only sends a domain's results to the AI provider you chose when you ask it. The SMTP password and the DQS key are encrypted with `APP_KEY`. Login works with passkeys or a one-time magic link; there are no passwords.
+network-tools runs on your server and only contacts the resolvers, registries, blacklists and hosts the checks need (the IP info tool also asks ipinfo.io and RDAP for the address you look up, and the map loads OpenStreetMap tiles in your browser). There is no telemetry, and the optional AI copilot only sends a domain's results to the AI provider you chose when you ask it. The SMTP password and the DQS key are encrypted with `APP_KEY`. Login works with passkeys or a one-time magic link; there are no passwords.
 
 Please report vulnerabilities privately via [GitHub security advisories](https://github.com/roberteinsle/network-tools/security/advisories/new).
 

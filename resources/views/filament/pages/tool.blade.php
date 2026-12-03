@@ -10,7 +10,9 @@
         </div>
     </form>
 
-    @if ($queried)
+    @if ($queried && ($result['type'] ?? null) === 'ip-info')
+        @include('filament.pages.partials.ip-info', ['result' => $result, 'connection' => $connection])
+    @elseif ($queried)
         {{ $this->resultInfolist }}
     @endif
 </x-filament-panels::page>
