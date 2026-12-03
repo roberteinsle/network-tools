@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Checks\BimiCheck;
 use App\Checks\CheckContext;
 use App\Checks\CheckOutcome;
 use App\Checks\DaneCheck;
@@ -17,6 +18,7 @@ use App\Models\AppSetting;
 use App\Models\Domain;
 use App\Support\Cloudflare;
 use App\Support\Tls\TlsInspector;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\FakeDnsResolver;
 use Tests\TestCase;
@@ -305,5 +307,20 @@ class FalseAlarmRulesTest extends TestCase
         $this->assertSame(CheckStatus::Error, CheckStatus::overall([CheckStatus::Warning, CheckStatus::Error, CheckStatus::Info]));
         $this->assertFalse(CheckStatus::NotApplicable->isProblem());
         $this->assertSame(CheckStatus::NotApplicable, CheckStatus::worst([CheckStatus::NotApplicable]));
+    }
+
+    // ---------------------------------------------------------------- BIMI
+
+    #[Test]
+    public function bimi_without_vmc_is_ok_and_gives_no_hint(): void
+    {
+        Http::fake(['https://example.com/logo.svg' => Http::response('<svg baseProfile="tiny-ps"></svg>')]);
+        $out = (new BimiCheck)->run($this->ctx([
+            'default._bimi.example.com. 300 IN TXT "v=BIMI1; l=https://example.com/logo.svg"',
+            '_dmarc.example.com. 300 IN TXT "v=DMARC1; p=reject"',
+        ]));
+
+        $this->assertSame(CheckStatus::Ok, $out->status(), $this->texts($out));
+        $this->assertStringNotContainsString('VMC', $this->texts($out));
     }
 }

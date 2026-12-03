@@ -106,7 +106,7 @@ The status of a domain is the worst status of its checks, where **info and not r
 - Optional: info if not set up.
 - Error if DMARC is not `p=quarantine` or `p=reject` with `pct=100`.
 - Fetches the logo: must be HTTPS and SVG. Warning if it is not SVG Tiny PS or larger than 32 KB.
-- Info without a VMC/CMC certificate (`a=`), because Gmail and Apple then do not show the logo.
+- A VMC/CMC certificate (`a=`) is shown in the data but never required: without one, Gmail and Apple do not show the logo, which is a deliberate choice and gives no hint.
 
 ## DNSSEC
 
