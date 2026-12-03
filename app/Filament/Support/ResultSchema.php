@@ -92,8 +92,9 @@ class ResultSchema
      * @param  Closure(mixed): ?string  $domain
      * @param  Closure(mixed): iterable  $results
      * @param  Closure(mixed): ?string|null  $checkedAt
+     * @param  Closure(mixed): array<string, ?string>|null  $context
      */
-    public static function copilot(Closure $domain, Closure $results, ?Closure $checkedAt = null): ViewEntry
+    public static function copilot(Closure $domain, Closure $results, ?Closure $checkedAt = null, ?Closure $context = null): ViewEntry
     {
         return ViewEntry::make('copilot')
             ->hiddenLabel()
@@ -102,6 +103,7 @@ class ResultSchema
                 'domain' => $domain($record),
                 'results' => CopilotPrompt::payload($results($record) ?? []),
                 'checkedAt' => $checkedAt ? $checkedAt($record) : null,
+                'context' => $context ? ($context($record) ?? []) : [],
             ])
             ->visible(fn ($record) => filled($domain($record)));
     }

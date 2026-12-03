@@ -29,6 +29,10 @@ class Copilot extends Component
     #[Locked]
     public ?string $checkedAt = null;
 
+    /** @var array<string, ?string> Angaben zur Domain für Anfrage und Export */
+    #[Locked]
+    public array $context = [];
+
     public ?string $check = null;
 
     public ?int $modelId = null;
@@ -37,8 +41,9 @@ class Copilot extends Component
 
     public ?string $error = null;
 
-    public function mount(string $domain, array $results, ?string $checkedAt = null): void
+    public function mount(string $domain, array $results, ?string $checkedAt = null, array $context = []): void
     {
+        $this->context = $context;
         $this->domain = $domain;
         $this->results = CopilotPrompt::payload($results);
         $this->checkedAt = $checkedAt;
@@ -83,7 +88,7 @@ class Copilot extends Component
 
         @set_time_limit(180);
         try {
-            $this->answer = ($copilot ?? app(CopilotService::class))->recommend($model, $this->domain, $this->results, $this->check, $fresh);
+            $this->answer = ($copilot ?? app(CopilotService::class))->recommend($model, $this->domain, $this->results, $this->check, $fresh, $this->context);
         } catch (AiException $e) {
             $this->error = $e->getMessage();
         }
@@ -108,7 +113,7 @@ class Copilot extends Component
             'answerHtml' => $this->answer !== null
                 ? Str::markdown($this->answer, ['html_input' => 'escape', 'allow_unsafe_links' => false])
                 : null,
-            'exportText' => CopilotPrompt::export($this->domain, $this->results, $this->checkedAt),
+            'exportText' => CopilotPrompt::export($this->domain, $this->results, $this->checkedAt, $this->context),
             'settingsUrl' => AiModelResource::getUrl(),
         ]);
     }

@@ -219,6 +219,7 @@ class DomainResource extends Resource
                         fn (?Domain $record) => $record?->latestRun ? $record->name : null,
                         fn (?Domain $record) => $record?->latestRun?->results ?? [],
                         fn (?Domain $record) => $record?->latestRun?->finished_at?->format('d.m.Y H:i'),
+                        fn (?Domain $record) => $record?->copilotContext(),
                     ),
                 ]),
         ])->columns(1);
