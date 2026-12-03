@@ -61,9 +61,11 @@ class BimiCheck implements Check
             }
         }
 
-        $vmc === ''
-            ? $out->info('Kein VMC/CMC-Zertifikat (a=) – Gmail und Apple zeigen das Logo dann nicht an.')
-            : $out->ok('Zertifikat (a=) hinterlegt.');
+        // Ohne VMC/CMC zeigen Gmail und Apple das Logo nicht an. Das ist eine bewusste
+        // Entscheidung (Zertifikat kostet), daher kein Hinweis – nur die Datenzeile unten.
+        if ($vmc !== '') {
+            $out->ok('Zertifikat (a=) hinterlegt.');
+        }
 
         $out->data('Logo (l)', $logo ?: '–')->data('Zertifikat (a)', $vmc ?: '–');
 

@@ -22,7 +22,7 @@ The status of a domain is the worst status of its checks, where **info and not r
 - Warning if there is no MX at all (mail goes to the A/AAAA record, implicit MX). If that address is a Cloudflare proxy IP, the warning adds that mail runs into a timeout and recommends a null MX if the domain uses no mail.
 - Error if an MX points to an IP address instead of a host name, or if a MX host has no A/AAAA record.
 - Warning if an MX host is a CNAME (forbidden by RFC 2181).
-- Info if there is only one MX host (normal for hosted services such as Microsoft 365).
+- A single MX host is fine and gives no hint (normal for Microsoft 365, Google Workspace and most hosted mail).
 
 ## A / AAAA
 
@@ -106,7 +106,7 @@ The status of a domain is the worst status of its checks, where **info and not r
 - Optional: info if not set up.
 - Error if DMARC is not `p=quarantine` or `p=reject` with `pct=100`.
 - Fetches the logo: must be HTTPS and SVG. Warning if it is not SVG Tiny PS or larger than 32 KB.
-- Info without a VMC/CMC certificate (`a=`), because Gmail and Apple then do not show the logo.
+- A VMC/CMC certificate (`a=`) is shown in the data but never required: without one, Gmail and Apple do not show the logo, which is a deliberate choice and gives no hint.
 
 ## DNSSEC
 

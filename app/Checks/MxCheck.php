@@ -64,10 +64,6 @@ class MxCheck implements Check
             }
         }
 
-        if (count($mx) === 1) {
-            $out->info('Nur ein MX-Host – kein Ausweich-Mailserver (bei gehosteten Diensten wie M365 normal).');
-        }
-
         $problems = $out->status()->isProblem();
 
         return $out
