@@ -221,6 +221,19 @@ class FalseAlarmRulesTest extends TestCase
     }
 
     #[Test]
+    public function a_single_mx_host_is_ok_without_a_hint(): void
+    {
+        $out = (new MxCheck)->run($this->ctx([
+            'example.com. 300 IN MX 0 example-com.mail.protection.outlook.com.',
+            'example-com.mail.protection.outlook.com. 300 IN A 192.0.2.25',
+        ]));
+
+        $this->assertSame(CheckStatus::Ok, $out->status(), $this->texts($out));
+        $this->assertStringNotContainsString('Nur ein MX-Host', $this->texts($out));
+        $this->assertStringStartsWith('1 MX-Record(s)', $out->getSummary());
+    }
+
+    #[Test]
     public function null_mx_alone_is_ok_and_mixed_with_other_mx_is_an_error(): void
     {
         $out = (new MxCheck)->run($this->ctx(['example.com. 300 IN MX 0 .']));
