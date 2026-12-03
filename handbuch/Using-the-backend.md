@@ -7,7 +7,7 @@ Below the title, in smaller type, the backend shows the deployed build (only aft
 ## Dashboard
 
 - **Status overview:** number of domains per status.
-- **Problem domains:** all domains with warnings or errors.
+- **Problem domains:** all domains with warnings or errors, ranked by the number of errors, then warnings, in the latest check run. Start at the top.
 - **Recent changes:** the latest detected changes across all domains.
 - A hint is shown until you have registered a passkey.
 

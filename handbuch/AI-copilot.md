@@ -30,13 +30,14 @@ The copilot is available wherever results are shown: on the domain page (*Aktuel
 
 - **KI-Empfehlung** inside the details of every result that is not OK asks for recommendations on that one check. The other results are sent as a short overview so the model knows the context.
 - **KI-Copilot** in the header of the results asks about all errors, warnings and info messages at once.
-- The answer opens in a dialog as formatted text, sorted by urgency, with concrete steps and ready-to-use DNS records where possible. Missing values are shown as placeholders in angle brackets.
+- The model knows the domain context (customer, DNS management, registrar, DKIM providers) and what each status means: *not checkable* is a temporary failure and *not relevant* is ignored.
+- The answer opens in a dialog as formatted text. It starts with up to three things to fix first, then covers every error and warning with concrete steps and ready-to-use DNS records where possible; info messages follow briefly at the end. Missing values are shown as placeholders in angle brackets.
 - Switch the model in the dialog to compare answers; **Neu generieren** asks again, **Antwort kopieren** copies the answer as Markdown.
 - Answers are cached for 7 days per model and identical results, so opening the same recommendation again costs nothing. A new check run with changed results asks again.
 
 ## Export for an AI chat
 
-**Export für KI-Chat** shows the instructions and the current state of all checks as one text: status, summary, every message and the record data. Copy it to the clipboard or save it as a Markdown file, then paste it into ChatGPT, Claude, Gemini or any other chat. This works without any configured model.
+**Export für KI-Chat** shows the same instructions and the current state as one text: the domain context, every check that is not OK with its messages and record data, and the OK and not relevant checks as a one-line overview. Copy it to the clipboard or save it as a Markdown file, then paste it into ChatGPT, Claude, Gemini or any other chat. This works without any configured model.
 
 ## Privacy and security
 
