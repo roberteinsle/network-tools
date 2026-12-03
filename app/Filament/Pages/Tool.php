@@ -50,6 +50,15 @@ class Tool extends Page
 
     public ?string $queried = null;
 
+    /** IP-Info: was der Browser beim Aufruf mitgeschickt hat (ohne Cookies und Tokens). */
+    #[Locked]
+    public array $connection = [];
+
+    private const HOST_PATTERN = '/^(?=.{1,253}$)((?!-)[\p{L}\p{N}_-]{1,63}(?<!-)\.)+[\p{L}\p{N}-]{2,63}\.?$/u';
+
+    /** Header, die nie angezeigt werden (Sitzung, Tokens). */
+    private const HIDDEN_HEADERS = ['cookie', 'authorization', 'x-csrf-token', 'x-xsrf-token', 'proxy-authorization'];
+
     public function mount(string $tool): void
     {
         abort_unless(DnsTool::tryFrom($tool) !== null, 404);
@@ -59,6 +68,45 @@ class Tool extends Page
             'record_type' => 'A',
             'check_mx_tls' => false,
         ]);
+
+        if ($this->getTool() === DnsTool::IpInfo) {
+            $this->connection = self::connection();
+            // Ohne Eingabe sofort die eigene Adresse zeigen, mit ?q= direkt die gewünschte
+            $q = $this->normalize((string) request()->query('q'));
+            if ($q !== '' && ! filter_var($q, FILTER_VALIDATE_IP) && ! preg_match(self::HOST_PATTERN, $q)) {
+                return;
+            }
+            $this->queried = $q !== '' ? $q : request()->ip();
+            $this->result = app(ToolRunner::class)->run(DnsTool::IpInfo, ['name' => $q !== '' ? $q : null, 'client_ip' => request()->ip()]);
+        }
+    }
+
+    private static function connection(): array
+    {
+        $request = request();
+        $headers = collect($request->headers->all())
+            ->except(self::HIDDEN_HEADERS)
+            ->map(fn (array $values) => implode(', ', $values))
+            ->sortKeys()
+            ->all();
+
+        return [
+            'ip' => $request->ip(),
+            'remote' => $request->server('REMOTE_ADDR'),
+            'forwarded' => $request->header('X-Forwarded-For'),
+            'user_agent' => $request->userAgent(),
+            'headers' => $headers,
+        ];
+    }
+
+    private function normalize(string $name): string
+    {
+        $name = rtrim(mb_strtolower(trim($name)), '.');
+        if ($name !== '' && ! filter_var($name, FILTER_VALIDATE_IP) && preg_match('/[^\x20-\x7e]/', $name)) {
+            $name = idn_to_ascii($name, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $name;
+        }
+
+        return $name;
     }
 
     public function getTool(): DnsTool
@@ -79,18 +127,18 @@ class Tool extends Page
     public function form(Schema $schema): Schema
     {
         $tool = $this->getTool();
-        $hostPattern = '/^(?=.{1,253}$)((?!-)[\p{L}\p{N}_-]{1,63}(?<!-)\.)+[\p{L}\p{N}-]{2,63}\.?$/u';
+        $hostPattern = self::HOST_PATTERN;
 
         $name = TextInput::make('name')
             ->label($tool->inputLabel())
             ->placeholder($tool->placeholder())
-            ->required()
+            ->required($tool !== DnsTool::IpInfo)
             ->maxLength(253)
             ->autofocus();
 
-        $name = $tool === DnsTool::Ptr
+        $name = in_array($tool, [DnsTool::Ptr, DnsTool::IpInfo], true)
             ? $name->rule(fn () => function (string $attribute, $value, $fail) use ($hostPattern) {
-                if (! filter_var($value, FILTER_VALIDATE_IP) && ! preg_match($hostPattern, (string) $value)) {
+                if (filled($value) && ! filter_var($value, FILTER_VALIDATE_IP) && ! preg_match($hostPattern, (string) $value)) {
                     $fail('Bitte eine IPv4-/IPv6-Adresse oder einen Hostnamen eingeben.');
                 }
             })
@@ -136,9 +184,13 @@ class Tool extends Page
     public function lookup(ToolRunner $runner): void
     {
         $data = $this->form->getState();
-        $name = rtrim(mb_strtolower(trim($data['name'])), '.');
-        if (! filter_var($name, FILTER_VALIDATE_IP) && preg_match('/[^\x20-\x7e]/', $name)) {
-            $name = idn_to_ascii($name, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $name;
+        $name = $this->normalize((string) ($data['name'] ?? ''));
+
+        if ($this->getTool() === DnsTool::IpInfo) {
+            $this->queried = $name !== '' ? $name : request()->ip();
+            $this->result = $runner->run(DnsTool::IpInfo, ['name' => $name !== '' ? $name : null, 'client_ip' => request()->ip()]);
+
+            return;
         }
 
         if ($this->getTool() === DnsTool::Dkim && empty($data['dkim_providers']) && empty($data['dkim_selectors'])) {

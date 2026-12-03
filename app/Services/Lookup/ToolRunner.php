@@ -15,6 +15,7 @@ use App\Support\Dns\DnsException;
  * Werkzeuge die Lookup-Services. Ergebnis als Arrays (Livewire-tauglich):
  *  - ['type' => 'checks', 'results' => [...]]   Darstellung wie auf der Domain-Seite
  *  - ['type' => 'tables', 'sections' => [...]]  ToolTable-Arrays
+ *  - ['type' => 'ip-info', ...]                 IP-Info (IpInfoLookup, eigene Darstellung mit Karte)
  */
 class ToolRunner
 {
@@ -24,12 +25,17 @@ class ToolRunner
         private readonly ReverseLookup $reverse,
         private readonly DnsTrace $trace,
         private readonly DnssecLookup $dnssec,
+        private readonly IpInfoLookup $ipInfo,
     ) {}
 
-    /** @param  array{name:string, dkim_providers?:array, dkim_selectors?:array, check_mx_tls?:bool, record_type?:string, srv_services?:array}  $input */
+    /** @param  array{name:?string, client_ip?:?string, dkim_providers?:array, dkim_selectors?:array, check_mx_tls?:bool, record_type?:string, srv_services?:array}  $input */
     public function run(DnsTool $tool, array $input): array
     {
         $name = $input['name'];
+
+        if ($tool === DnsTool::IpInfo) {
+            return ['type' => 'ip-info', ...$this->ipInfo->lookup($name, $input['client_ip'] ?? null)];
+        }
 
         // SRV: ein vollständiger Name wie _sip._tls.example.com prüft genau diesen Dienst (als erwartet)
         if ($tool === DnsTool::Srv && preg_match('/^(_[^.]+\._[^.]+)\.(.+)$/', $name, $m)) {

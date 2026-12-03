@@ -12,6 +12,7 @@ Configuration is split into two places: a few **environment variables** that the
 | `DB_PORT` | no | Defaults to `5432`. |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | Database credentials. |
 | `APP_TAG` | no | Image tag to deploy, defaults to `latest`. |
+| `IPINFO_TOKEN` | no | Free [ipinfo.io](https://ipinfo.io) token for the **IP-Info** tool. The tool works without one; a token only raises the rate limit. |
 
 The Coolify compose file sets the remaining values: German UI (`APP_LOCALE=de`), time zone `Europe/Berlin`, logging to stderr, database-backed sessions, cache and queue, and `DB_QUEUE_RETRY_AFTER=360`. The retry value **must stay above the job timeout of 300 seconds**, otherwise long checks run twice.
 
