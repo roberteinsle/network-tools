@@ -84,6 +84,10 @@ Four menu groups contain tools that query any name on demand. They store nothing
 | **DNSSEC** | Host name and record type (A, AAAA, MX, TXT, NS, SOA, DNSKEY, CAA) | The records and their signatures (RRSIG) from a query with the DO bit: covered type, algorithm, key tag, signer, valid from and until. Expired or not yet valid signatures are errors, signatures expiring within 72 hours warnings. The AD flag shows whether the resolver validated the answer. |
 | **DS** | Domain | The DS records of the zone at the parent (key tag, algorithm, digest type, digest) and the DNSKEYs of the zone (key tag computed per RFC 4034, KSK or ZSK, flags, algorithm). Each DS must match a DNSKEY; a KSK without DS is a warning, a DS without matching DNSKEY an error. |
 
+### Public IP page
+
+The start page (`/`, no login) shows visitors **their own** public IP address, large at the top, with location on an OpenStreetMap map, provider and ASN, network block and abuse contact, reverse DNS, browser details and the HTTP headers the browser sends. It only ever shows the visitor's own address (no lookups of other IPs), uses the same data as *IP-Info* (cached a day), is limited to 30 requests per minute per visitor, is marked `noindex`, and never shows cookies, tokens or the reverse-proxy headers (`X-Forwarded-*`, `X-Real-IP` and similar). `curl https://<host>/` returns just the IP as text; a request with `Accept: application/json` gets the data as JSON. The backend stays at `/admin`.
+
 ## Check runs (Prüfläufe)
 
 The log of all runs: time, domain, overall status, number of detected changes, whether a mail was sent, trigger (scheduled or manual) and duration. Filters show only runs with changes or with a mail. Each run can be opened to see the full results as they were at that time. Runs older than the retention period are deleted at night; the latest run of each domain is always kept.
