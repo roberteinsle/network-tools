@@ -305,7 +305,7 @@ class ToolPagesTest extends TestCase
             ->assertSee('dns.google')
             ->assertSee('Anycast')
             ->assertSee('37.4056')
-            ->assertDontSee('Deine Verbindung');
+            ->assertDontSee('Verbindungsdetails');
 
         // zweiter Aufruf aus dem Cache
         $this->tool(DnsTool::IpInfo, ['name' => '8.8.8.8'])->assertSee('Mountain View');
@@ -322,7 +322,7 @@ class ToolPagesTest extends TestCase
             ->get('/admin/tools/ip-info')
             ->assertOk()
             ->assertSee('Deine Adresse')
-            ->assertSee('Deine Verbindung')
+            ->assertSee('Verbindungsdetails')
             ->assertSee('Mountain View')
             ->assertSee('user-agent')
             ->assertDontSee('geheimes-token-123');
@@ -341,5 +341,29 @@ class ToolPagesTest extends TestCase
         Http::assertNothingSent();
 
         Livewire::test(Tool::class, ['tool' => 'ip-info'])->fillForm(['name' => 'kein gültiger wert'])->call('lookup')->assertHasFormErrors(['name']);
+    }
+
+    #[Test]
+    public function ip_info_shows_the_browser_address_behind_cloudflare_not_the_edge(): void
+    {
+        $this->fakeIpServices();
+
+        // Browser → Cloudflare-Edge → Coolify-Proxy → App
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.5'])
+            ->withHeaders(['X-Forwarded-For' => '104.22.83.46', 'CF-Connecting-IP' => '8.8.8.8'])
+            ->get('/admin/tools/ip-info')
+            ->assertOk()
+            ->assertSee('Deine öffentliche IP-Adresse')
+            ->assertSee('Mountain View')
+            ->assertSee('Cloudflare-Edge');
+
+        // ohne Cloudflare davor wird CF-Connecting-IP ignoriert
+        $this->flushHeaders()
+            ->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
+            ->withHeader('CF-Connecting-IP', '9.9.9.9')
+            ->get('/admin/tools/ip-info')
+            ->assertOk()
+            ->assertSee('Mountain View')
+            ->assertDontSee('Cloudflare-Edge');
     }
 }

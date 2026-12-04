@@ -11,6 +11,7 @@ use App\Models\CheckResult;
 use App\Models\CheckRun;
 use App\Services\Lookup\DnssecLookup;
 use App\Services\Lookup\ToolRunner;
+use App\Support\Cloudflare;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -76,8 +77,8 @@ class Tool extends Page
             if ($q !== '' && ! filter_var($q, FILTER_VALIDATE_IP) && ! preg_match(self::HOST_PATTERN, $q)) {
                 return;
             }
-            $this->queried = $q !== '' ? $q : request()->ip();
-            $this->result = app(ToolRunner::class)->run(DnsTool::IpInfo, ['name' => $q !== '' ? $q : null, 'client_ip' => request()->ip()]);
+            $this->queried = $q !== '' ? $q : Cloudflare::clientIp(request());
+            $this->result = app(ToolRunner::class)->run(DnsTool::IpInfo, ['name' => $q !== '' ? $q : null, 'client_ip' => Cloudflare::clientIp(request())]);
         }
     }
 
@@ -91,7 +92,8 @@ class Tool extends Page
             ->all();
 
         return [
-            'ip' => $request->ip(),
+            'ip' => Cloudflare::clientIp($request),
+            'edge' => Cloudflare::edgeIp($request),
             'remote' => $request->server('REMOTE_ADDR'),
             'forwarded' => $request->header('X-Forwarded-For'),
             'user_agent' => $request->userAgent(),
@@ -187,8 +189,8 @@ class Tool extends Page
         $name = $this->normalize((string) ($data['name'] ?? ''));
 
         if ($this->getTool() === DnsTool::IpInfo) {
-            $this->queried = $name !== '' ? $name : request()->ip();
-            $this->result = $runner->run(DnsTool::IpInfo, ['name' => $name !== '' ? $name : null, 'client_ip' => request()->ip()]);
+            $this->queried = $name !== '' ? $name : Cloudflare::clientIp(request());
+            $this->result = $runner->run(DnsTool::IpInfo, ['name' => $name !== '' ? $name : null, 'client_ip' => Cloudflare::clientIp(request())]);
 
             return;
         }
