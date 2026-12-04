@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\Cloudflare;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        RateLimiter::for('magic-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // Hinter Cloudflare ist request()->ip() die Edge – daher die echte Client-Adresse
+        RateLimiter::for('magic-link', fn (Request $request) => Limit::perMinute(10)->by(Cloudflare::clientIp($request)));
+        RateLimiter::for('public-ip', fn (Request $request) => Limit::perMinute(30)->by(Cloudflare::clientIp($request)));
     }
 }

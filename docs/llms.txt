@@ -29,7 +29,7 @@
 - Tools (on demand, nothing stored): MX lookup with priority; IP (A/AAAA at every authoritative name server and at ten public resolvers: Google, Cloudflare, Quad9, Cisco OpenDNS, AdGuard, CleanBrowsing, Control D, Comodo, Lumen/Level 3, Yandex); name servers with SOA serial; SOA fields; CNAME chain; TXT records with type; CAA with inheritance; SRV with fix suggestions
 - Mail security tools: SPF, DMARC, DKIM (known selectors per provider or custom), MTA-STS, TLS-RPT, DANE for any domain, same rules as the monitoring
 - Reverse DNS: PTR for an IP or all IPs of a host name, with FCrDNS
-- IP info: your own public IP, or any IP/host name, with location on an OpenStreetMap map, provider and ASN, network block with abuse contact (RDAP) and reverse DNS
+- IP info: a public start page with the visitor's own IP (plain text for curl, JSON on request), and a backend tool for any IP/host name, with location on an OpenStreetMap map, provider and ASN, network block with abuse contact (RDAP) and reverse DNS
 - Troubleshooting: trace from the root servers (where resolution breaks), DNSSEC signatures (RRSIG) with validity, DS at the parent matched against the DNSKEYs
 
 - AI copilot (optional): AI models configured in the backend (Anthropic Claude via the official SDK, OpenAI, Google Gemini, OpenRouter, OpenAI-compatible such as Ollama or Mistral; API keys encrypted); recommendations per finding or for all findings, answers cached 7 days; results are sent to the provider only on request

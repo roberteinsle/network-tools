@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Auth\MagicLoginController;
+use App\Http\Controllers\PublicIpController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin');
+// Öffentliche IP-Info (eigene Adresse, ohne Login); das Backend liegt unter /admin
+Route::get('/', PublicIpController::class)->middleware('throttle:public-ip')->name('public-ip');
 
 Route::middleware(['guest', 'signed', 'throttle:magic-link'])->group(function () {
     Route::get('/login/magic/{token}', [MagicLoginController::class, 'show'])->name('magic-login.show');
