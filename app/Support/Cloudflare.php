@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
@@ -30,6 +31,34 @@ final class Cloudflare
     public static function allProxyIps(array $ips): bool
     {
         return $ips !== [] && array_filter($ips, fn ($ip) => ! self::isProxyIp($ip)) === [];
+    }
+
+    /**
+     * Echte Client-Adresse einer Anfrage. Läuft sie über den Cloudflare-Proxy, sieht der
+     * Reverse-Proxy (Coolify/Traefik) nur die Cloudflare-Edge; die Adresse des Browsers steht
+     * dann in CF-Connecting-IP. Dem Header wird nur geglaubt, wenn die Anfrage von einer
+     * Cloudflare-Adresse kommt.
+     */
+    public static function clientIp(Request $request): ?string
+    {
+        $ip = $request->ip();
+        $connecting = trim((string) $request->header('CF-Connecting-IP'));
+        $viaCloudflare = ($ip !== null && self::isProxyIp($ip))
+            || self::isProxyIp((string) $request->server('REMOTE_ADDR'));
+
+        return $viaCloudflare && filter_var($connecting, FILTER_VALIDATE_IP) ? $connecting : $ip;
+    }
+
+    /** Cloudflare-Edge, über die die Anfrage kam (null ohne Cloudflare). */
+    public static function edgeIp(Request $request): ?string
+    {
+        foreach ([$request->ip(), $request->server('REMOTE_ADDR')] as $ip) {
+            if ($ip !== null && self::isProxyIp((string) $ip)) {
+                return $ip;
+            }
+        }
+
+        return null;
     }
 
     public static function isNameserver(string $host): bool

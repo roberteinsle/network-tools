@@ -23,6 +23,8 @@
     .nt-ip-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
     .nt-ip-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
     .nt-ip-address { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.5rem; font-weight: 600; overflow-wrap: anywhere; }
+    .nt-ip-address.nt-ip-own { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; }
+    .nt-ip-label { font-size: 0.875rem; font-weight: 500; color: var(--gray-500); margin-bottom: 0.25rem; }
     .nt-ip-sub { color: var(--gray-500); font-size: 0.875rem; margin-top: 0.25rem; }
     .nt-ip-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.75rem; }
     .nt-ip-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.375rem 1rem; margin-top: 1rem; font-size: 0.875rem; }
@@ -55,8 +57,11 @@
             @php($geo = $ip['geo'])
             @php($net = $ip['network'])
             <x-filament::section>
+                @if ($result['own'])
+                    <div class="nt-ip-label">Deine öffentliche IP-Adresse</div>
+                @endif
                 <div class="nt-ip-hero" x-data="{ copied: false }">
-                    <span class="nt-ip-address">{{ $ip['ip'] }}</span>
+                    <span @class(['nt-ip-address', 'nt-ip-own' => $result['own']])>{{ $ip['ip'] }}</span>
                     <x-filament::icon-button
                         icon="heroicon-o-clipboard-document"
                         label="Adresse kopieren"
@@ -181,20 +186,19 @@
     @endif
 
     @if ($result['own'] && $connection)
-        <x-filament::section collapsible>
-            <x-slot name="heading">Deine Verbindung</x-slot>
-            <x-slot name="description">Was dieser Server von deinem Browser sieht.</x-slot>
+        <x-filament::section collapsible collapsed>
+            <x-slot name="heading">Verbindungsdetails</x-slot>
+            <x-slot name="description">Proxys, Browser und HTTP-Header – was dieser Server von deinem Browser sieht.</x-slot>
 
             <dl class="nt-ip-dl" style="margin-top: 0">
-                <dt>Erkannte Adresse</dt>
+                <dt>Deine IP-Adresse</dt>
                 <dd class="nt-ip-mono">{{ $connection['ip'] ?? '–' }}</dd>
+                @if ($connection['edge'] ?? null)
+                    <dt>Cloudflare-Edge</dt>
+                    <dd class="nt-ip-mono">{{ $connection['edge'] }} <span class="nt-ip-sub">(Proxy, nicht deine Adresse)</span></dd>
+                @endif
                 <dt>Direkte Gegenstelle</dt>
-                <dd class="nt-ip-mono">
-                    {{ $connection['remote'] ?? '–' }}
-                    @if (($connection['remote'] ?? null) !== ($connection['ip'] ?? null))
-                        <span class="nt-ip-sub">(Reverse-Proxy)</span>
-                    @endif
-                </dd>
+                <dd class="nt-ip-mono">{{ $connection['remote'] ?? '–' }}</dd>
                 <dt>X-Forwarded-For</dt>
                 <dd class="nt-ip-mono">{{ $connection['forwarded'] ?: '–' }}</dd>
                 <dt>User-Agent</dt>
