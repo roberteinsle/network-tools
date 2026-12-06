@@ -11,7 +11,7 @@ After each run, the results are compared with the previous run of the same domai
 | **Worse:** status got more severe (e.g. OK → warning) | yes |
 | **Fixed:** a warning or error is gone | yes, unless *Also report when a problem has been fixed* is off in the settings |
 | **Status changed:** other status changes (e.g. info → OK) | yes |
-| **Configuration changed:** same status, but different records (e.g. a new SPF record or another certificate) | yes |
+| **Configuration changed:** same status, but different records (e.g. a new SPF record) | yes, except IP and certificate changes (see below) |
 
 Special cases:
 
@@ -19,8 +19,9 @@ Special cases:
 - **Not checkable** (timeout, resolver problem) never triggers a mail, neither when it appears nor when it goes away. Network hiccups do not create false alarms.
 - **Not relevant** never triggers a mail; a change between not relevant and OK or info is only logged.
 - **IP changes** of A/AAAA and PTR (CDNs, Microsoft 365) are only logged. Enable *Notify on IP changes* on a domain to get mails for them.
+- **Certificate changes** with the same status (renewal, another issuer, a host with a certificate more or less) are only logged for *TLS certificate (HTTPS)* and *TLS certificate (MX / STARTTLS)*. Real problems still trigger a mail, because they change the status: an expiry within the warning or error threshold, an untrusted certificate or a name mismatch.
 
-One mail per domain and run lists all changes, with old and new status and the summaries.
+One mail per domain and run lists all changes, with old and new status and the summaries. If a check was not checkable in this run, the mail lists it under *Diesmal nicht prüfbar*, which explains an overall status of *Nicht prüfbar* without open problems.
 
 ## Recipients
 

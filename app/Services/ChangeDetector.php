@@ -12,10 +12,17 @@ use App\Models\CheckRun;
  *  - worse / recovered / status: Statuswechsel
  *  - changed: gleicher Status, aber andere Records (Fingerprint)
  * „Nicht prüfbar“ (Timeouts) erzeugt keine Änderung – sonst gäbe es Fehlalarme bei Netzproblemen.
+ * Stille Änderungen (quiet) werden protokolliert und angezeigt, aber nicht gemailt.
  */
 class ChangeDetector
 {
     private const IP_CHECKS = [CheckType::Address, CheckType::Ptr];
+
+    /**
+     * Zertifikate wechseln ständig (Erneuerung, anderer Zwischen-CA, Host kommt/geht): bei gleichem
+     * Status nur protokollieren. Echte Probleme (Ablauf, ungültig, Hostname) ändern den Status.
+     */
+    private const CERT_CHECKS = [CheckType::TlsWeb, CheckType::TlsMx];
 
     /** @return list<array{check:string, kind:string, from:?string, to:string, from_summary:?string, to_summary:string}> */
     public static function compare(?CheckRun $previous, CheckRun $current): array
@@ -57,7 +64,8 @@ class ChangeDetector
             } elseif ($old->fingerprint !== $result->fingerprint) {
                 $change = self::change($result, $old, 'changed');
                 // IP-Wechsel (CDN, M365) nur protokollieren, außer an der Domain anders gewünscht
-                $change['quiet'] = in_array($result->check, self::IP_CHECKS, true) && ! $current->domain?->notify_ip_changes;
+                $change['quiet'] = (in_array($result->check, self::IP_CHECKS, true) && ! $current->domain?->notify_ip_changes)
+                    || in_array($result->check, self::CERT_CHECKS, true);
                 $changes[] = $change;
             }
         }
