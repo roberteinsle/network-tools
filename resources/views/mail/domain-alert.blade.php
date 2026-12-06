@@ -31,6 +31,14 @@ Gesamtstatus: **{{ $run->status->emoji() }} {{ $run->status->getLabel() }}** · 
 Aktuell keine offenen Probleme.
 @endif
 
+@if (count($unknown))
+## Diesmal nicht prüfbar
+
+@foreach ($unknown as $u)
+- {{ \App\Enums\CheckStatus::Unknown->emoji() }} **{{ $u['label'] }}:** {{ $u['summary'] }}
+@endforeach
+@endif
+
 <x-mail::button :url="$url">
 Details ansehen
 </x-mail::button>

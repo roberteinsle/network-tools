@@ -28,6 +28,8 @@ class DomainCheckerTest extends TestCase
 
     public static array $state = ['record' => 'a'];
 
+    public static CheckType $type = CheckType::Spf;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,7 +44,7 @@ class DomainCheckerTest extends TestCase
                 {
                     public function type(): CheckType
                     {
-                        return CheckType::Spf;
+                        return DomainCheckerTest::$type;
                     }
 
                     public function run(CheckContext $ctx): CheckOutcome
@@ -122,6 +124,7 @@ class DomainCheckerTest extends TestCase
     {
         self::$status = CheckStatus::Ok;
         self::$state = ['record' => 'a'];
+        self::$type = CheckType::Spf;
         parent::tearDown();
     }
 
@@ -145,5 +148,43 @@ class DomainCheckerTest extends TestCase
         Mail::assertNothingSent();
 
         self::$status = CheckStatus::Ok;
+    }
+
+    #[Test]
+    public function certificate_changes_with_same_status_are_only_logged(): void
+    {
+        self::$type = CheckType::TlsWeb;
+        self::$state = ['a.example.com' => ['issuer' => 'R10'], 'www.example.com' => ['issuer' => 'R10']];
+        $domain = Domain::create(['name' => 'example.com']);
+        app(DomainChecker::class)->run($domain);
+
+        // Ein Host mehr, andere Zwischen-CA: protokolliert, aber keine Mail
+        self::$state = ['a.example.com' => ['issuer' => 'R11'], 'www.example.com' => ['issuer' => 'R11'], 'mta-sts.example.com' => ['issuer' => 'R11']];
+        $run = app(DomainChecker::class)->run($domain->fresh());
+        $this->assertSame('changed', $run->changes[0]['kind']);
+        $this->assertTrue($run->changes[0]['quiet']);
+        $this->assertNull($run->notified_at);
+        Mail::assertNothingSent();
+
+        // Echtes Problem (z. B. Ablauf unter der Warnschwelle) ändert den Status und wird gemailt
+        self::$status = CheckStatus::Warning;
+        $run = app(DomainChecker::class)->run($domain->fresh());
+        $this->assertSame('worse', $run->changes[0]['kind']);
+        $this->assertNotNull($run->notified_at);
+        Mail::assertSent(DomainAlertMail::class, 1);
+    }
+
+    #[Test]
+    public function alert_mail_lists_checks_that_were_not_checkable(): void
+    {
+        $domain = Domain::create(['name' => 'example.com']);
+        self::$status = CheckStatus::Unknown;
+        $run = app(DomainChecker::class)->run($domain);
+        $this->assertSame(CheckStatus::Unknown, $run->status);
+
+        (new DomainAlertMail($domain, $run, []))
+            ->assertSeeInHtml('Diesmal nicht prüfbar')
+            ->assertSeeInHtml(CheckType::Spf->getLabel())
+            ->assertSeeInHtml('Aktuell keine offenen Probleme.');
     }
 }

@@ -55,9 +55,17 @@ class DomainAlertMail extends Mailable
             ->values()
             ->all();
 
+        // Erklärt einen Gesamtstatus „Nicht prüfbar“ ohne offene Probleme
+        $unknown = $this->run->results
+            ->filter(fn ($r) => $r->status === CheckStatus::Unknown)
+            ->map(fn ($r) => ['label' => $r->check->getLabel(), 'summary' => $r->summary])
+            ->values()
+            ->all();
+
         return new Content(markdown: 'mail.domain-alert', with: [
             'changeRows' => $changes,
             'problems' => $problems,
+            'unknown' => $unknown,
             'url' => DomainResource::getUrl('view', ['record' => $this->domain], panel: 'admin'),
         ]);
     }
