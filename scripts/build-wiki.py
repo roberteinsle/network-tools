@@ -2,7 +2,7 @@
 """Builds the GitHub wiki from handbuch/ (the full documentation; README.md is the short overview).
 
 Usage: python3 scripts/build-wiki.py <output-dir>
-Then copy the pages into a clone of https://github.com/roberteinsle/network-tools.wiki.git and push.
+.github/workflows/wiki.yml runs this after every change on main and pushes the pages to the wiki.
 Never edit the wiki by hand: handbuch/ is the source.
 
 Each handbuch/<Page>.md becomes the wiki page <Page>. Its first line ("# Title") is dropped,
