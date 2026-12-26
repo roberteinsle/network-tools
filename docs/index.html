@@ -39,18 +39,21 @@
         "featureList": ["MX check", "SPF 10-DNS-lookup counter", "DKIM selectors per provider", "DMARC policy and report authorization", "MTA-STS policy check", "TLS-RPT", "BIMI", "DNSSEC validation", "Name server and SOA check (delegation and glue at the registry, lame delegation, serial)", "CAA record check", "SRV record check with fix suggestions", "HTTP to HTTPS redirect and HSTS check", "DANE/TLSA check for MX hosts", "TLS certificate expiry (HTTPS and SMTP STARTTLS)", "Domain expiry via RDAP", "DNS blacklist (RBL) check with Spamhaus DQS", "DNS tools: MX, IP at authoritative and ten public resolvers, name servers, SOA, CNAME, TXT, CAA, SRV", "Mail security tools: SPF, DMARC, DKIM, MTA-STS, TLS-RPT, DANE on demand", "Reverse DNS (PTR) with FCrDNS", "IP info: own public IP, geolocation on an OpenStreetMap map, ASN, network block and abuse contact", "DNS trace from the root servers, RRSIG and DS inspection", "AI copilot with Claude, ChatGPT, Gemini, OpenRouter or self-hosted models", "Export of the current state for AI chats", "Email alerts on changes", "Passkey login"],
         "inLanguage": "en",
         "isAccessibleForFree": true,
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "sameAs": ["https://github.com/roberteinsle/network-tools"]
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "What does network-tools check?", "acceptedAnswer": { "@type": "Answer", "text": "MX, A/AAAA, PTR with forward-confirmed reverse DNS, SPF including the 10-DNS-lookup limit and void lookups, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI, DNSSEC, name servers and SOA, CAA, SRV records, TLS certificates for HTTPS and SMTP STARTTLS, HTTP to HTTPS redirects and HSTS, DANE/TLSA for MX hosts, domain expiry via RDAP, and DNS blacklists." } },
-          { "@type": "Question", "name": "When does network-tools send an email?", "acceptedAnswer": { "@type": "Answer", "text": "When a check gets worse, a problem is fixed, or the configuration changes, for example a new SPF record or another certificate. Timeouts and resolver problems never trigger an alert." } },
-          { "@type": "Question", "name": "Does network-tools query Spamhaus?", "acceptedAnswer": { "@type": "Answer", "text": "Only through the Spamhaus Data Query Service (DQS) with your own key. The public Spamhaus zones are never queried." } },
-          { "@type": "Question", "name": "How is network-tools installed?", "acceptedAnswer": { "@type": "Answer", "text": "As a Docker image from GitHub Container Registry with a PostgreSQL database, typically deployed with Coolify using the included Docker Compose file." } },
-          { "@type": "Question", "name": "Does network-tools use AI?", "acceptedAnswer": { "@type": "Answer", "text": "Optionally. An AI copilot explains each finding and suggests fixes using a model you configure: Claude, ChatGPT, Gemini, OpenRouter or a self-hosted OpenAI-compatible model. Results are sent only when you ask. An export copies the current state for any AI chat." } },
-          { "@type": "Question", "name": "Is network-tools free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The source code is on GitHub and it runs on your own server without license costs or telemetry." } }
+          {"@type": "Question", "name": "What does network-tools check?", "acceptedAnswer": {"@type": "Answer", "text": "MX, A/AAAA, PTR with forward-confirmed reverse DNS, SPF including the 10-DNS-lookup limit and void lookups, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI, DNSSEC, name servers and SOA, CAA, SRV records, TLS certificates for HTTPS and SMTP STARTTLS, HTTP to HTTPS redirects and HSTS, DANE/TLSA for MX hosts, domain expiry via RDAP, and DNS blacklists."}},
+          {"@type": "Question", "name": "When does network-tools send an email?", "acceptedAnswer": {"@type": "Answer", "text": "When a check gets worse, a problem is fixed, or the configuration changes, for example a new SPF record or another certificate. Timeouts and resolver problems never trigger an alert."}},
+          {"@type": "Question", "name": "Does network-tools query Spamhaus?", "acceptedAnswer": {"@type": "Answer", "text": "Only through the Spamhaus Data Query Service (DQS) with your own key. The public Spamhaus zones are never queried and cannot be added."}},
+          {"@type": "Question", "name": "Why are some blacklists “not checkable”?", "acceptedAnswer": {"@type": "Answer", "text": "Many RBLs refuse queries from public resolvers such as 8.8.8.8. Run your own resolver (for example Unbound) and enter it in the settings."}},
+          {"@type": "Question", "name": "How often does network-tools check domains?", "acceptedAnswer": {"@type": "Answer", "text": "Per domain: hourly, every 3, 6 or 12 hours, or daily. A scheduler queues due domains every five minutes, and you can start a check at any time."}},
+          {"@type": "Question", "name": "How is network-tools installed?", "acceptedAnswer": {"@type": "Answer", "text": "As a Docker image from GitHub Container Registry with a PostgreSQL database, typically deployed with Coolify using the included Docker Compose file."}},
+          {"@type": "Question", "name": "Does network-tools use AI?", "acceptedAnswer": {"@type": "Answer", "text": "Only if you want it to. You can add models from Anthropic (Claude), OpenAI (ChatGPT), Google (Gemini), OpenRouter or a self-hosted OpenAI-compatible server; the copilot then explains each finding and suggests fixes. Results are sent to the provider only when you click the copilot. Without a model, the export copies the current state for any AI chat."}},
+          {"@type": "Question", "name": "Is network-tools free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. network-tools is open source under the AGPL-3.0 license. The source code is on GitHub, and it runs on your own server without license costs or telemetry. The backend interface is currently in German."}}
         ]
       }
     ]
@@ -89,7 +92,7 @@
             <a class="button secondary" href="https://github.com/roberteinsle/network-tools">Source on GitHub</a>
           </div>
           <ul class="facts">
-            <li><strong>18</strong> checks</li>
+            <li><strong>19</strong> checks</li>
             <li><strong>5 min</strong> scheduler</li>
             <li><strong>0</strong> passwords</li>
           </ul>
@@ -151,7 +154,7 @@
 
     <section class="section tinted" id="checks">
       <div class="wrap">
-        <h2>18 checks per domain</h2>
+        <h2>19 checks per domain</h2>
         <p class="section-lead">Each check returns OK, info, warning, error or “not checkable”. Individual checks can be switched off per domain.</p>
         <dl class="checks">
           <div><dt>MX</dt><dd>Records, null MX (RFC 7505), A/AAAA of the MX hosts, MX pointing to an IP or a CNAME.</dd></div>
@@ -220,12 +223,13 @@
         <h2>Frequently asked questions</h2>
         <div class="faq">
           <details><summary>What does network-tools check?</summary><p>MX, A/AAAA, PTR with forward-confirmed reverse DNS, SPF including the 10-DNS-lookup limit and void lookups, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI, DNSSEC, name servers and SOA, CAA, SRV records, TLS certificates for HTTPS and SMTP STARTTLS, HTTP to HTTPS redirects and HSTS, DANE/TLSA for MX hosts, domain expiry via RDAP, and DNS blacklists.</p></details>
-          <details><summary>When does it send an email?</summary><p>When a check gets worse, a problem is fixed, or the configuration changes, for example a new SPF record or another certificate. Timeouts and resolver problems never trigger an alert.</p></details>
-          <details><summary>Does it query Spamhaus?</summary><p>Only through the Spamhaus Data Query Service (DQS) with your own key. The public Spamhaus zones are never queried and cannot be added.</p></details>
+          <details><summary>When does network-tools send an email?</summary><p>When a check gets worse, a problem is fixed, or the configuration changes, for example a new SPF record or another certificate. Timeouts and resolver problems never trigger an alert.</p></details>
+          <details><summary>Does network-tools query Spamhaus?</summary><p>Only through the Spamhaus Data Query Service (DQS) with your own key. The public Spamhaus zones are never queried and cannot be added.</p></details>
           <details><summary>Why are some blacklists “not checkable”?</summary><p>Many RBLs refuse queries from public resolvers such as 8.8.8.8. Run your own resolver (for example Unbound) and enter it in the settings.</p></details>
-          <details><summary>How often are domains checked?</summary><p>Per domain: hourly, every 3, 6 or 12 hours, or daily. A scheduler queues due domains every five minutes, and you can start a check at any time.</p></details>
-          <details><summary>Does it use AI?</summary><p>Only if you want it to. You can add models from Anthropic (Claude), OpenAI (ChatGPT), Google (Gemini), OpenRouter or a self-hosted OpenAI-compatible server; the copilot then explains each finding and suggests fixes. Results are sent to the provider only when you click the copilot. Without a model, the export copies the current state for any AI chat.</p></details>
-          <details><summary>Is it free?</summary><p>Yes. The source code is on GitHub, and it runs on your own server without license costs or telemetry. The backend interface is currently in German.</p></details>
+          <details><summary>How often does network-tools check domains?</summary><p>Per domain: hourly, every 3, 6 or 12 hours, or daily. A scheduler queues due domains every five minutes, and you can start a check at any time.</p></details>
+          <details><summary>How is network-tools installed?</summary><p>As a Docker image from GitHub Container Registry with a PostgreSQL database, typically deployed with Coolify using the included Docker Compose file.</p></details>
+          <details><summary>Does network-tools use AI?</summary><p>Only if you want it to. You can add models from Anthropic (Claude), OpenAI (ChatGPT), Google (Gemini), OpenRouter or a self-hosted OpenAI-compatible server; the copilot then explains each finding and suggests fixes. Results are sent to the provider only when you click the copilot. Without a model, the export copies the current state for any AI chat.</p></details>
+          <details><summary>Is network-tools free?</summary><p>Yes. network-tools is open source under the AGPL-3.0 license. The source code is on GitHub, and it runs on your own server without license costs or telemetry. The backend interface is currently in German.</p></details>
         </div>
       </div>
     </section>
