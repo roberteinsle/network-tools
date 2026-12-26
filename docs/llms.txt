@@ -1,8 +1,8 @@
 # network-tools
 
-> network-tools (backend name: Network-Tools) is a free, open-source, self-hosted domain monitor. It checks DNS, email authentication and TLS for many domains on a schedule, stores a history of every check run, and sends email alerts only when something gets worse, is fixed, or changes. It runs as a Docker image with PostgreSQL, typically deployed with Coolify. Login uses passkeys or one-time magic links; there are no passwords. The backend UI is in German; the documentation is in English.
+> network-tools (backend name: Network-Tools) is a free, open-source, self-hosted domain monitor. It checks DNS, email authentication and TLS for many domains on a schedule, stores a history of every check run, and sends email alerts only when something gets worse, is fixed, or changes. It runs as a Docker image with PostgreSQL, typically deployed with Coolify. Login uses passkeys or one-time magic links; there are no passwords. License: AGPL-3.0. The backend UI is in German; the documentation is in English.
 
-## Checks
+### Checks
 
 - MX: records, null MX (RFC 7505; OK alone, error next to other MX), A/AAAA of MX hosts, MX pointing to an IP address or CNAME
 - A / AAAA: domain and www (or custom web hosts), missing IPv6, private or reserved addresses
@@ -24,7 +24,7 @@
 - Domain expiry: RDAP via IANA bootstrap; registries without RDAP expiry (e.g. DENIC for .de) are reported as info
 - Blacklists: free RBLs (SpamCop, PSBL, Mailspike, UCEPROTECT Level 1, SURBL, URIBL; Barracuda optional); Spamhaus ZEN and DBL only via Spamhaus DQS with your own key
 
-## Tools
+### Tools
 
 - Tools (on demand, nothing stored): MX lookup with priority; IP (A/AAAA at every authoritative name server and at ten public resolvers: Google, Cloudflare, Quad9, Cisco OpenDNS, AdGuard, CleanBrowsing, Control D, Comodo, Lumen/Level 3, Yandex); name servers with SOA serial; SOA fields; CNAME chain; TXT records with type; CAA with inheritance; SRV with fix suggestions
 - Mail security tools: SPF, DMARC, DKIM (known selectors per provider or custom), MTA-STS, TLS-RPT, DANE for any domain, same rules as the monitoring
@@ -35,7 +35,7 @@
 - AI copilot (optional): AI models configured in the backend (Anthropic Claude via the official SDK, OpenAI, Google Gemini, OpenRouter, OpenAI-compatible such as Ollama or Mistral; API keys encrypted); recommendations per finding or for all findings, answers cached 7 days; results are sent to the provider only on request
 - Export for AI chat: instructions plus the full current state as text or Markdown file for pasting into any AI chat
 
-## Alerts
+### Alerts
 
 - Mail on: worse status, fixed problem (optional), other status change, configuration change with the same status (different records)
 - Never on: timeouts or resolver problems ("not checkable")
@@ -46,10 +46,20 @@
 
 ## Docs
 
-- [README](https://github.com/roberteinsle/network-tools#readme): overview and quick start
-- [Wiki](https://github.com/roberteinsle/network-tools/wiki): full documentation
-- [Installation](https://github.com/roberteinsle/network-tools/wiki/Installation)
-- [Configuration](https://github.com/roberteinsle/network-tools/wiki/Configuration)
-- [Checks](https://github.com/roberteinsle/network-tools/wiki/Checks)
-- [Notifications](https://github.com/roberteinsle/network-tools/wiki/Notifications)
-- [Source code](https://github.com/roberteinsle/network-tools)
+- [README](https://raw.githubusercontent.com/roberteinsle/network-tools/main/README.md): overview and quick start
+- [Installation](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Installation.md): requirements, deployment with Coolify, first steps, updates
+- [Configuration](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Configuration.md): environment variables and backend settings
+- [Checks](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Checks.md): every rule and status of each check
+- [Notifications](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Notifications.md): when a mail is sent and to whom
+- [Using the backend](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Using-the-backend.md): domains, customers, tools and results
+- [AI copilot](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/AI-copilot.md): models, privacy and export for AI chats
+- [Login and security](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Login-and-security.md): passkeys, magic links and encrypted secrets
+- [Operations](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/Operations.md): scheduler, console commands, health checks, network notes and backups
+- [About](https://raw.githubusercontent.com/roberteinsle/network-tools/main/handbuch/About.md): tech stack, architecture and contributing
+
+## Project
+
+- [Website](https://network-tools.einsle.com/): feature overview and FAQ
+- [Source code](https://github.com/roberteinsle/network-tools): repository, issues and license
+- [Wiki](https://github.com/roberteinsle/network-tools/wiki): the same documentation as web pages
+- [Releases](https://github.com/roberteinsle/network-tools/releases): versions and changes
