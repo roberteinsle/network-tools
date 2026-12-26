@@ -60,7 +60,7 @@ class HttpCheck implements Check
             ->withoutVerifying() // Zertifikatsfehler meldet TlsWebCheck
             ->timeout(10)
             ->connectTimeout(5)
-            ->withUserAgent('Network-Tools (+https://network-tools.einsle.app)');
+            ->withUserAgent('Network-Tools (+https://network-tools.einsle.com)');
     }
 
     private function checkRedirect(CheckOutcome $out, string $host): string
