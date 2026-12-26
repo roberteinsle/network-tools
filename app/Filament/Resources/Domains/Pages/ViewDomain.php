@@ -13,8 +13,8 @@ class ViewDomain extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            DomainResource::checkNowAction(),
-            EditAction::make(),
+            DomainResource::checkNowAction()->color('primary'),
+            EditAction::make()->color('gray'),
         ];
     }
 }

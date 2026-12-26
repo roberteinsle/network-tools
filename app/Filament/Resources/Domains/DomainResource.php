@@ -30,6 +30,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -189,7 +190,15 @@ class DomainResource extends Resource
             Section::make('Übersicht')
                 ->columns(['default' => 2, 'md' => 4])
                 ->schema([
-                    TextEntry::make('last_status')->label('Status')->badge()->placeholder('noch nicht geprüft'),
+                    ViewEntry::make('status_summary')
+                        ->hiddenLabel()
+                        ->view('filament.domain-status')
+                        ->state(fn (Domain $record) => [
+                            'status' => $record->last_status,
+                            'errors' => $record->latestRun?->results->where('status', CheckStatus::Error)->count() ?? 0,
+                            'warnings' => $record->latestRun?->results->where('status', CheckStatus::Warning)->count() ?? 0,
+                        ])
+                        ->columnSpanFull(),
                     TextEntry::make('customer.name')->label('Kunde')->placeholder('–'),
                     TextEntry::make('registrar_info')->label('Registrar')
                         ->state(fn (Domain $record) => $record->registrarInfo())

@@ -6,6 +6,7 @@ use App\Enums\CheckStatus;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\Blacklists\Pages\ManageBlacklists;
 use App\Filament\Resources\Domains\Pages\CreateDomain;
+use App\Filament\Resources\Domains\Pages\ViewDomain;
 use App\Jobs\CheckDomainJob;
 use App\Models\AppSetting;
 use App\Models\CheckResult;
@@ -45,6 +46,33 @@ class PanelTest extends TestCase
             'details' => ['messages' => [['status' => 'warning', 'text' => 'Fast am Limit']], 'data' => ['Record' => 'v=spf1 -all']],
         ]);
         $this->domain->update(['last_status' => CheckStatus::Warning, 'last_checked_at' => now()]);
+    }
+
+    #[Test]
+    public function domain_page_shows_status_and_problem_counts_first(): void
+    {
+        foreach (['dmarc' => 'error', 'mx' => 'warning'] as $check => $status) {
+            CheckResult::create([
+                'check_run_id' => $this->run->id, 'domain_id' => $this->domain->id, 'check' => $check, 'status' => $status,
+                'summary' => 'Befund', 'fingerprint' => 'x', 'state' => [],
+            ]);
+        }
+        $this->domain->forceFill(['last_status' => CheckStatus::Error])->save();
+
+        Livewire::test(ViewDomain::class, ['record' => $this->domain->id])
+            ->assertSeeInOrder(['nt-status-label', 'Fehler', '1 Fehler · 2 Warnungen', 'Kunde A'])
+            ->assertActionHasColor('checkNow', 'primary')
+            ->assertActionHasColor('edit', 'gray');
+    }
+
+    #[Test]
+    public function domain_page_without_a_check_shows_no_counts(): void
+    {
+        $domain = Domain::create(['name' => 'new.example']);
+
+        Livewire::test(ViewDomain::class, ['record' => $domain->id])
+            ->assertSee('Noch nicht geprüft')
+            ->assertDontSee('0 Fehler');
     }
 
     #[Test]
