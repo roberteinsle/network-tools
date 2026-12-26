@@ -1,0 +1,49 @@
+# Regenerates the GitHub wiki from handbuch/ (the source) after every change on main.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ['handbuch/**', 'scripts/build-wiki.py', '.github/workflows/wiki.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to push to the wiki repository
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Fails on broken links, before anything is published.
+      - name: Build the pages
+        run: python3 scripts/build-wiki.py "$RUNNER_TEMP/pages"
+
+      - name: Publish to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKI_URL: ${{ github.server_url }}/${{ github.repository }}.wiki.git
+        run: |
+          gh auth setup-git
+          git clone --depth 1 "$WIKI_URL" "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          # Removes pages whose handbook file is gone; the wiki is never edited by hand.
+          git rm -q --ignore-unmatch -- '*.md'
+          cp "$RUNNER_TEMP/pages"/*.md .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update from handbuch (${GITHUB_SHA::7})"
+          git push
