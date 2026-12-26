@@ -23,7 +23,7 @@
 
 ## Documentation
 
-This handbook (`handbuch/` in the repository) is the source of the [wiki](https://github.com/roberteinsle/network-tools/wiki). The [website](https://network-tools.einsle.app) gives an overview.
+This handbook (`handbuch/` in the repository) is the source of the [wiki](https://github.com/roberteinsle/network-tools/wiki). The [website](https://network-tools.einsle.com) gives an overview.
 
 ## Contributing
 

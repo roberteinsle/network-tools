@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://network-tools.einsle.app/sitemap.xml
+Sitemap: https://network-tools.einsle.com/sitemap.xml

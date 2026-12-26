@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'handbuch')
 REPO = 'https://github.com/roberteinsle/network-tools'
-SITE = 'https://network-tools.einsle.app'
+SITE = 'https://network-tools.einsle.com'
 
 # Order of the sidebar; pages not listed here are appended alphabetically.
 ORDER = {

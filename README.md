@@ -4,7 +4,7 @@
 # network-tools
 ### The self-hosted domain monitor for DNS, mail and TLS
 
-[![Website](https://img.shields.io/badge/Website-network--tools.einsle.app-f59e0b)](https://network-tools.einsle.app)
+[![Website](https://img.shields.io/badge/Website-network--tools.einsle.com-f59e0b)](https://network-tools.einsle.com)
 [![Wiki](https://img.shields.io/badge/Docs-Wiki-111827)](https://github.com/roberteinsle/network-tools/wiki)
 [![Build](https://img.shields.io/github/actions/workflow/status/roberteinsle/network-tools/build.yml?branch=main&label=Build)](https://github.com/roberteinsle/network-tools/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/roberteinsle/network-tools?label=Version)](https://github.com/roberteinsle/network-tools/releases)
@@ -77,6 +77,6 @@ Ideas, feature requests and bug reports are welcome as [issues](https://github.c
 
 ## Links
 
-- **Website:** [network-tools.einsle.app](https://network-tools.einsle.app)
+- **Website:** [network-tools.einsle.com](https://network-tools.einsle.com)
 - **Wiki:** [Documentation and installation guide](https://github.com/roberteinsle/network-tools/wiki)
 - **Versions:** [Releases](https://github.com/roberteinsle/network-tools/releases)

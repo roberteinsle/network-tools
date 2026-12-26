@@ -74,5 +74,5 @@ Self-hosted domain monitor: Laravel 13 + Filament 5 on PHP 8.5, PostgreSQL in pr
 
 - `handbuch/<Page>.md`: full details, one file per wiki page; the source of the wiki. Link other pages as `Page.md#anchor`, repository files as `../path`.
 - `README.md`: short overview; only update for a new check/module or a changed quick start.
-- `docs/`: website at https://network-tools.einsle.app (GitHub Pages via `.github/workflows/pages.yml`), English, overview of all features, keep SEO/GEO metadata (`index.html` JSON-LD, `llms.txt`, `sitemap.xml`) in sync. `docs/og.png` (1200×630) is the social preview.
+- `docs/`: website at https://network-tools.einsle.com (GitHub Pages via `.github/workflows/pages.yml`), English, overview of all features, keep SEO/GEO metadata (`index.html` JSON-LD, `llms.txt`, `sitemap.xml`) in sync. `docs/og.png` (1200×630) is the social preview.
 - Wiki: never edit by hand. Regenerate with `python3 scripts/build-wiki.py <dir>`, copy the output into a clone of `network-tools.wiki.git` and push.
