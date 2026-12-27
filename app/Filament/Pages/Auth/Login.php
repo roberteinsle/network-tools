@@ -63,7 +63,7 @@ class Login extends BaseLogin
         }
 
         $email = strtolower(trim($this->form->getState()['email']));
-        app(MagicLink::class)->send($email);
+        app(MagicLink::class)->request($email);
 
         Notification::make()
             ->title('Prüfe dein Postfach')

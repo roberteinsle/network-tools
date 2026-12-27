@@ -47,7 +47,7 @@ class ProblemDomainsTest extends TestCase
     {
         $domain = Domain::create(['name' => $name]);
         $this->runWith($domain, $statuses);
-        $domain->update(['last_status' => $overall, 'last_checked_at' => now()]);
+        $domain->forceFill(['last_status' => $overall, 'last_checked_at' => now()])->save();
 
         return $domain;
     }

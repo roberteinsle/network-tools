@@ -329,6 +329,7 @@ class FalseAlarmRulesTest extends TestCase
     {
         Http::fake(['https://example.com/logo.svg' => Http::response('<svg baseProfile="tiny-ps"></svg>')]);
         $out = (new BimiCheck)->run($this->ctx([
+            'example.com. 300 IN A 93.184.215.14',
             'default._bimi.example.com. 300 IN TXT "v=BIMI1; l=https://example.com/logo.svg"',
             '_dmarc.example.com. 300 IN TXT "v=DMARC1; p=reject"',
         ]));

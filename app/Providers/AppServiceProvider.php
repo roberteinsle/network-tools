@@ -20,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
+            // Links (vor allem Anmeldelinks) immer mit APP_URL, nie mit dem Host der Anfrage
+            URL::forceRootUrl((string) config('app.url'));
         }
 
         // Hinter Cloudflare ist request()->ip() die Edge – daher die echte Client-Adresse

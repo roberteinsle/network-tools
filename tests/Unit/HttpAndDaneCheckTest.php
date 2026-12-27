@@ -34,7 +34,7 @@ class HttpAndDaneCheckTest extends TestCase
 
     private function web(): CheckContext
     {
-        return $this->ctx(['example.com. 300 IN A 192.0.2.10'], ['web_hosts' => ['example.com']]);
+        return $this->ctx(['example.com. 300 IN A 93.184.215.14'], ['web_hosts' => ['example.com']]);
     }
 
     #[Test]
@@ -86,6 +86,28 @@ class HttpAndDaneCheckTest extends TestCase
 
         $out = (new HttpCheck)->run($this->web());
         $this->assertSame(CheckStatus::Info, $out->status(), $this->texts($out));
+    }
+
+    #[Test]
+    public function internal_addresses_are_never_requested(): void
+    {
+        Http::fake();
+        $out = (new HttpCheck)->run($this->ctx(['example.com. 300 IN A 10.0.0.5'], ['web_hosts' => ['example.com']]));
+        $this->assertSame(CheckStatus::Info, $out->status(), $this->texts($out));
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function redirect_to_an_internal_address_is_not_followed(): void
+    {
+        Http::fake([
+            'http://example.com/' => Http::response('', 302, ['Location' => 'http://169.254.169.254/latest/']),
+            'https://example.com/' => Http::response('ok', 200, ['Strict-Transport-Security' => 'max-age=31536000']),
+        ]);
+
+        $out = (new HttpCheck)->run($this->web());
+        $this->assertSame(CheckStatus::Warning, $out->status(), $this->texts($out));
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), '169.254'));
     }
 
     /** Selbstsigniertes Zertifikat und der passende TLSA-Hash (3 1 1). @return array{0:CertificateInfo, 1:string} */

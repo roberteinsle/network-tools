@@ -3,7 +3,8 @@
 namespace App\Checks;
 
 use App\Enums\CheckType;
-use Illuminate\Support\Facades\Http;
+use App\Support\Dns\DnsException;
+use App\Support\Http\PublicHttp;
 use Throwable;
 
 /** MTA-STS (RFC 8461): TXT-Record, Policy-Datei per HTTPS und Abgleich mit den MX-Hosts. */
@@ -37,7 +38,9 @@ class MtaStsCheck implements Check
 
         $url = 'https://mta-sts.'.$ctx->name().'/.well-known/mta-sts.txt';
         try {
-            $response = Http::timeout(10)->withoutRedirecting()->get($url);
+            $response = (new PublicHttp($ctx->dns))->get($url);
+        } catch (DnsException $e) {
+            throw $e; // nicht prüfbar statt Fehler
         } catch (Throwable $e) {
             return $out->error('Policy nicht abrufbar: '.$this->shortError($e))
                 ->data('Policy-URL', $url)

@@ -7,7 +7,7 @@ Configuration is split into two places: a few **environment variables** that the
 | Variable | Required | Description |
 | --- | --- | --- |
 | `APP_KEY` | yes | Encryption key. Generate with `php artisan key:generate --show`. It also encrypts the SMTP password and the Spamhaus DQS key in the database, so keep it safe and never change it on a running installation. |
-| `APP_URL` | yes | Public URL of the backend, e.g. `https://monitor.example.com`. Used in login links and alert mails. |
+| `APP_URL` | yes | Public URL of the backend, e.g. `https://monitor.example.com`. All links, including login links and alert mails, are built from it, never from the address of a request, so it must match the address you open in the browser. |
 | `DB_HOST` | yes | Internal hostname of the PostgreSQL resource (in Coolify: *Internal URL* of the database). |
 | `DB_PORT` | no | Defaults to `5432`. |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | Database credentials. |

@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Auth\Login;
+use App\Jobs\SendMagicLink;
 use App\Mail\MagicLinkMail;
 use App\Models\MagicLoginToken;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
 use App\Services\Auth\MagicLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,20 +35,58 @@ class AuthTest extends TestCase
     #[Test]
     public function requesting_a_link_sends_mail_only_for_existing_users_with_same_response(): void
     {
+        Bus::fake([SendMagicLink::class]);
         Mail::fake();
         User::create(['name' => 'Test User', 'email' => 'user@example.com']);
 
-        Livewire::test(Login::class)
-            ->fillForm(['email' => 'user@example.com'])
-            ->call('authenticate')
-            ->assertNotified('Prüfe dein Postfach');
-        Mail::assertSent(MagicLinkMail::class, 1);
+        foreach (['user@example.com' => 1, 'unknown@example.com' => 0] as $email => $mails) {
+            Livewire::test(Login::class)
+                ->fillForm(['email' => $email])
+                ->call('authenticate')
+                ->assertNotified('Prüfe dein Postfach');
 
-        Livewire::test(Login::class)
-            ->fillForm(['email' => 'unknown@example.com'])
-            ->call('authenticate')
-            ->assertNotified('Prüfe dein Postfach');
-        Mail::assertSent(MagicLinkMail::class, 1);
+            // Versand erst nach der Antwort, damit die Antwortzeit kein Konto verrät
+            Bus::assertDispatchedAfterResponse(SendMagicLink::class, fn (SendMagicLink $job) => $job->email === $email);
+            Mail::assertNothingSent();
+            (new SendMagicLink($email))->handle(app(MagicLink::class));
+            Mail::assertSent(MagicLinkMail::class, $mails);
+            Mail::fake();
+        }
+    }
+
+    #[Test]
+    public function links_per_address_are_limited(): void
+    {
+        Bus::fake([SendMagicLink::class]);
+        for ($i = 0; $i < MagicLink::MAX_PER_ADDRESS + 3; $i++) {
+            app(MagicLink::class)->request('user@example.com');
+        }
+        Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, MagicLink::MAX_PER_ADDRESS);
+
+        app(MagicLink::class)->request('other@example.com');
+        Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, MagicLink::MAX_PER_ADDRESS + 1);
+    }
+
+    #[Test]
+    public function forwarded_host_and_prefix_do_not_change_links(): void
+    {
+        Route::get('/__url', fn () => url('/login/magic/x'));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])
+            ->withHeaders(['X-Forwarded-Host' => 'evil.example', 'X-Forwarded-Prefix' => '/evil', 'X-Forwarded-Proto' => 'https'])
+            ->get('/__url')
+            ->assertContent('https://localhost/login/magic/x');
+    }
+
+    #[Test]
+    public function production_links_always_use_app_url(): void
+    {
+        config(['app.url' => 'https://tools.example.com']);
+        $this->app->detectEnvironment(fn () => 'production');
+        (new AppServiceProvider($this->app))->boot();
+        Route::get('/__url', fn () => url('/login/magic/x'));
+
+        $this->get('http://evil.example/__url')->assertContent('https://tools.example.com/login/magic/x');
     }
 
     #[Test]

@@ -32,7 +32,7 @@ class AnthropicClient implements AiClient
                 system: $system,
                 fallbacks: 'default',
                 betas: ['server-side-fallback-2026-07-01'],
-                requestOptions: RequestOptions::with(timeout: 120, maxRetries: 2, transporter: $this->transporter),
+                requestOptions: RequestOptions::with(timeout: $this->transporter ? null : 120, maxRetries: 2, transporter: $this->transporter),
             );
         } catch (AuthenticationException) {
             throw new AiException('Anthropic: API-Schlüssel ungültig.');

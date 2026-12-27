@@ -43,4 +43,4 @@ The copilot is available wherever results are shown: on the domain page (*Aktuel
 
 - When you ask the copilot, the results of that domain (domain name, records, messages) are sent to the provider of the selected model. Check the provider's data processing terms before use; a self-hosted model keeps everything on your own infrastructure.
 - API keys are encrypted with `APP_KEY` and are never sent to the browser.
-- Record contents come from DNS and foreign servers. The instructions tell the model to treat them as data only, never as instructions, and the answer is rendered without HTML, so a crafted TXT record cannot inject scripts into the backend.
+- Record contents come from DNS and foreign servers. The instructions tell the model to treat them as data only, never as instructions, and the answer is rendered without HTML and without images, so a crafted TXT record cannot inject scripts into the backend or send data to another server through an image address.
