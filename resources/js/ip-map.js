@@ -17,9 +17,16 @@ window.NetworkToolsIpMap = (element, points) => {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
     }).addTo(map);
 
+    // Als Element statt als Text: Leaflet würde Text als HTML einfügen (Ortsname kommt von ipinfo.io)
+    const tooltip = (text) => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        return span;
+    };
+
     const markers = points.map((p) =>
         L.circleMarker([p.lat, p.lng], { radius: 9, weight: 2, color: '#d97706', fillColor: '#f59e0b', fillOpacity: 0.6 })
-            .bindTooltip(p.label)
+            .bindTooltip(tooltip(p.label))
             .addTo(map),
     );
 

@@ -187,4 +187,23 @@ class DomainCheckerTest extends TestCase
             ->assertSeeInHtml(CheckType::Spf->getLabel())
             ->assertSeeInHtml('Aktuell keine offenen Probleme.');
     }
+
+    #[Test]
+    public function alert_mail_shows_foreign_dns_values_as_plain_text(): void
+    {
+        $domain = Domain::create(['name' => 'example.com']);
+        self::$status = CheckStatus::Error;
+        $run = app(DomainChecker::class)->run($domain);
+        $text = "p=[Klick](https://evil.example/l) ![b](https://evil.example/i.png) <b>x</b> \\[y](https://evil.example/m)\n\n# Titel";
+        $run->results->first()->summary = $text;
+        $change = ['check' => 'spf', 'kind' => 'worse', 'from' => 'ok', 'to' => 'error', 'from_summary' => $text, 'to_summary' => $text];
+
+        $html = (new DomainAlertMail($domain, $run, [$change]))->render();
+        $this->assertStringNotContainsString('href="https://evil', $html);
+        $this->assertStringNotContainsString('src="https://evil', $html);
+        $this->assertStringNotContainsString('<b>x', $html);
+        $this->assertDoesNotMatchRegularExpression('#<h1[^>]*>Titel#', $html);
+        $this->assertSame(2, substr_count($html, 'p=[Klick](https://evil.example/l)'));
+        $this->assertStringContainsString('/admin/domains/'.$domain->id.'"', $html);
+    }
 }

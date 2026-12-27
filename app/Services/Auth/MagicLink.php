@@ -24,6 +24,9 @@ class MagicLink
     /** Höchstens so viele Links je Adresse und Zeitraum (MINUTES), egal von welcher IP angefordert. */
     public const MAX_PER_ADDRESS = 5;
 
+    /** Höchstens so viele Links je Adresse in 24 Stunden. Anmeldung per Passkey bleibt immer möglich. */
+    public const MAX_PER_ADDRESS_DAY = 20;
+
     public function __construct(private readonly MailConfigurator $mail) {}
 
     public function createUrl(User $user): string
@@ -45,10 +48,18 @@ class MagicLink
      */
     public function request(string $email): void
     {
+        $key = 'magic-link-address:'.hash('sha256', $email);
+        if (RateLimiter::tooManyAttempts($key.':day', self::MAX_PER_ADDRESS_DAY)) {
+            return;
+        }
+
         RateLimiter::attempt(
-            'magic-link-address:'.hash('sha256', $email),
+            $key,
             self::MAX_PER_ADDRESS,
-            fn () => SendMagicLink::dispatchAfterResponse($email),
+            function () use ($key, $email): void {
+                RateLimiter::hit($key.':day', 86400);
+                SendMagicLink::dispatchAfterResponse($email);
+            },
             self::MINUTES * 60,
         );
     }

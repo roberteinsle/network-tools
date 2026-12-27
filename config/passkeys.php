@@ -101,7 +101,7 @@ return [
     |
     */
 
-    'throttle' => 'throttle:6,1',
+    'throttle' => 'throttle:passkeys', // 6 pro Minute je Besucher, siehe AppServiceProvider,
 
     /*
     |--------------------------------------------------------------------------
