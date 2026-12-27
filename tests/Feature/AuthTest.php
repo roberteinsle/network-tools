@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Services\Auth\MagicLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,56 @@ class AuthTest extends TestCase
 
         app(MagicLink::class)->request('other@example.com');
         Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, MagicLink::MAX_PER_ADDRESS + 1);
+    }
+
+    #[Test]
+    public function links_per_address_are_limited_per_day(): void
+    {
+        Bus::fake([SendMagicLink::class]);
+        for ($i = 0; $i < 6; $i++) {
+            for ($n = 0; $n < MagicLink::MAX_PER_ADDRESS + 2; $n++) {
+                app(MagicLink::class)->request('user@example.com');
+            }
+            $this->travel(MagicLink::MINUTES + 1)->minutes();
+        }
+        Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, MagicLink::MAX_PER_ADDRESS_DAY);
+
+        $this->travel(1)->days();
+        app(MagicLink::class)->request('user@example.com');
+        Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, MagicLink::MAX_PER_ADDRESS_DAY + 1);
+    }
+
+    #[Test]
+    public function login_limit_counts_visitors_not_the_cloudflare_edge(): void
+    {
+        $key = function (string $visitor): string {
+            $request = Request::create('/admin/login', server: ['REMOTE_ADDR' => '104.22.83.46', 'HTTP_CF_CONNECTING_IP' => $visitor]);
+            $this->app->instance('request', $request);
+
+            return (new \ReflectionMethod(Login::class, 'getRateLimitKey'))->invoke(new Login, 'authenticate');
+        };
+
+        $this->assertSame($key('8.8.8.8'), $key('8.8.8.8'));
+        $this->assertNotSame($key('8.8.8.8'), $key('9.9.9.9'));
+    }
+
+    #[Test]
+    public function login_page_blocks_a_visitor_after_five_requests(): void
+    {
+        Bus::fake([SendMagicLink::class]);
+        for ($i = 0; $i < 6; $i++) {
+            Livewire::test(Login::class)->fillForm(['email' => "user{$i}@example.com"])->call('authenticate');
+        }
+        Bus::assertDispatchedAfterResponseTimes(SendMagicLink::class, 5);
+    }
+
+    #[Test]
+    public function passkey_requests_are_limited(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->get(route('passkey.login-options'))->assertOk();
+        }
+        $this->get(route('passkey.login-options'))->assertTooManyRequests();
     }
 
     #[Test]

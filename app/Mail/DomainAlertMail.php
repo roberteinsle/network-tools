@@ -12,6 +12,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Str;
 
 class DomainAlertMail extends Mailable
 {
@@ -46,20 +47,20 @@ class DomainAlertMail extends Mailable
             'kind' => ChangeDetector::kindLabel($c['kind']),
             'from' => $c['from'] ? CheckStatus::from($c['from']) : null,
             'to' => CheckStatus::from($c['to']),
-            'from_summary' => $c['from_summary'],
-            'to_summary' => $c['to_summary'],
+            'from_summary' => self::line($c['from_summary']),
+            'to_summary' => self::line($c['to_summary']),
         ], $this->changes);
 
         $problems = $this->run->results
             ->filter(fn ($r) => $r->status->isProblem())
-            ->map(fn ($r) => ['label' => $r->check->getLabel(), 'status' => $r->status, 'summary' => $r->summary])
+            ->map(fn ($r) => ['label' => $r->check->getLabel(), 'status' => $r->status, 'summary' => self::line($r->summary)])
             ->values()
             ->all();
 
         // Erklärt einen Gesamtstatus „Nicht prüfbar“ ohne offene Probleme
         $unknown = $this->run->results
             ->filter(fn ($r) => $r->status === CheckStatus::Unknown)
-            ->map(fn ($r) => ['label' => $r->check->getLabel(), 'summary' => $r->summary])
+            ->map(fn ($r) => ['label' => $r->check->getLabel(), 'summary' => self::line($r->summary)])
             ->values()
             ->all();
 
@@ -69,5 +70,11 @@ class DomainAlertMail extends Mailable
             'unknown' => $unknown,
             'url' => DomainResource::getUrl('view', ['record' => $this->domain], panel: 'admin'),
         ]);
+    }
+
+    /** Eine Zeile: Umbrüche in fremden DNS-Werten könnten sonst eigene Absätze oder Überschriften bilden. */
+    private static function line(?string $text): string
+    {
+        return Str::squish((string) $text);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Services\Auth\MagicLink;
+use App\Support\Cloudflare;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -75,6 +76,12 @@ class Login extends BaseLogin
         $this->linkSent = true;
 
         return null;
+    }
+
+    /** Zählt je echtem Besucher: request()->ip() wäre hinter Cloudflare für viele Besucher dieselbe Adresse. */
+    protected function getRateLimitKey($method, $component = null)
+    {
+        return 'login:'.sha1($method.'|'.Cloudflare::clientIp(request()));
     }
 
     protected function getAuthenticateFormAction(): Action

@@ -133,6 +133,26 @@ class CopilotTest extends TestCase
     }
 
     #[Test]
+    public function requests_are_limited_per_day_but_cached_answers_stay_available(): void
+    {
+        $fake = $this->fakeProvider('Tipp');
+        $model = $this->model();
+        $copilot = app(CopilotService::class);
+        for ($i = 0; $i < CopilotService::MAX_PER_DAY; $i++) {
+            $copilot->recommend($model, 'example.com', self::RESULTS, fresh: true);
+        }
+
+        try {
+            $copilot->recommend($model, 'example.com', self::RESULTS, fresh: true);
+            $this->fail('Kein Tageslimit');
+        } catch (AiException $e) {
+            $this->assertStringContainsString('Tageslimit', $e->getMessage());
+        }
+        $this->assertSame('Tipp', $copilot->recommend($model, 'example.com', self::RESULTS));
+        $this->assertSame(CopilotService::MAX_PER_DAY, $fake->calls);
+    }
+
+    #[Test]
     public function openai_and_openrouter_use_chat_completions(): void
     {
         Http::fake([
