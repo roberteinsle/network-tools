@@ -4,11 +4,26 @@ namespace App\Filament\Resources\Domains\Pages;
 
 use App\Filament\Resources\Domains\DomainResource;
 use App\Jobs\CheckDomainJob;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateDomain extends CreateRecord
 {
     protected static string $resource = DomainResource::class;
+
+    protected static ?string $title = 'Domain hinzufügen';
+
+    protected static ?string $breadcrumb = 'Hinzufügen';
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()->label('Domain hinzufügen');
+    }
+
+    protected function getCreateAnotherFormAction(): Action
+    {
+        return parent::getCreateAnotherFormAction()->label('Hinzufügen und nächste anlegen');
+    }
 
     /** Per Link vorbelegbar: ?name=beispiel.de */
     protected function afterFill(): void

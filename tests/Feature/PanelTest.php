@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Enums\CheckStatus;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\Blacklists\Pages\ManageBlacklists;
+use App\Filament\Resources\Domains\DomainResource;
 use App\Filament\Resources\Domains\Pages\CreateDomain;
+use App\Filament\Resources\Domains\Pages\ListDomains;
 use App\Filament\Resources\Domains\Pages\ViewDomain;
 use App\Jobs\CheckDomainJob;
 use App\Models\AppSetting;
@@ -73,6 +75,29 @@ class PanelTest extends TestCase
         Livewire::test(ViewDomain::class, ['record' => $domain->id])
             ->assertSee('Noch nicht geprüft')
             ->assertDontSee('0 Fehler');
+    }
+
+    #[Test]
+    public function domain_list_opens_domains_by_row_and_names_what_can_be_searched(): void
+    {
+        $list = Livewire::test(ListDomains::class)
+            ->assertSee('Domain oder Kunde suchen')
+            ->assertActionHasLabel('create', 'Domain hinzufügen')
+            ->assertTableActionDoesNotExist('view');
+
+        // Ohne „Anzeigen“ muss der Klick auf die Zeile zur Domain führen
+        $this->assertSame(DomainResource::getUrl('view', ['record' => $this->domain]), $list->instance()->getTable()->getRecordUrl($this->domain));
+
+        $list->searchTable('Kunde A')->assertCanSeeTableRecords([$this->domain])
+            ->searchTable('gibt-es-nicht')->assertCanNotSeeTableRecords([$this->domain]);
+    }
+
+    #[Test]
+    public function create_pages_name_what_is_added(): void
+    {
+        $this->get('/admin/domains/create')->assertSee('Domain hinzufügen')->assertDontSee('Erstellen');
+        $this->get('/admin/customers')->assertSee('Kunden hinzufügen');
+        $this->get('/admin/customers/create')->assertSee('Kunden hinzufügen')->assertDontSee('Erstellen &');
     }
 
     #[Test]

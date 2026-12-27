@@ -41,7 +41,7 @@ Customers group domains, which is useful for agencies and IT service providers.
 | Additional recipients | Alert recipients for this domain only. |
 | Notes | Free text. |
 
-The domain list shows status, number of problems, customer and the time of the last check, with filters for status, customer and active. By default it is sorted by customer, the customer with the most domains first, and within each customer by domain name A–Z; domains without a customer come last. Clicking a column header sorts by that column instead. **Check now** runs a check immediately, for one domain or as a bulk action.
+The domain list shows status, number of problems, customer and the time of the last check, with filters for status, customer and active. By default it is sorted by customer, the customer with the most domains first, and within each customer by domain name A–Z; domains without a customer come last. Clicking a column header sorts by that column instead. The search covers domain and customer names. Clicking a row opens the domain; the pencil opens the form. **Check now** runs a check immediately, for one domain or as a bulk action.
 
 The domain page opens with the overall status in large type and the number of errors and warnings of the latest check. **Check now** is the main button at the top.
 
