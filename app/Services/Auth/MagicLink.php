@@ -2,11 +2,13 @@
 
 namespace App\Services\Auth;
 
+use App\Jobs\SendMagicLink;
 use App\Mail\MagicLinkMail;
 use App\Models\MagicLoginToken;
 use App\Models\User;
 use App\Services\MailConfigurator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Throwable;
@@ -18,6 +20,9 @@ use Throwable;
 class MagicLink
 {
     public const MINUTES = 15;
+
+    /** Höchstens so viele Links je Adresse und Zeitraum (MINUTES), egal von welcher IP angefordert. */
+    public const MAX_PER_ADDRESS = 5;
 
     public function __construct(private readonly MailConfigurator $mail) {}
 
@@ -32,6 +37,20 @@ class MagicLink
         ]);
 
         return URL::temporarySignedRoute('magic-login.show', now()->addMinutes(self::MINUTES), ['token' => $token]);
+    }
+
+    /**
+     * Anforderung über die Anmeldeseite: gedrosselt je Adresse, Versand erst nach der Antwort.
+     * Für unbekannte und gedrosselte Adressen verhält sich die Seite genauso.
+     */
+    public function request(string $email): void
+    {
+        RateLimiter::attempt(
+            'magic-link-address:'.hash('sha256', $email),
+            self::MAX_PER_ADDRESS,
+            fn () => SendMagicLink::dispatchAfterResponse($email),
+            self::MINUTES * 60,
+        );
     }
 
     /** Sendet den Link, falls die Adresse existiert. Antwort nach außen ist immer gleich. */

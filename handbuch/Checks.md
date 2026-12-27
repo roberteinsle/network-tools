@@ -169,6 +169,7 @@ SRV records (RFC 2782) tell clients where a service runs: `_service._protocol.do
   - warning if it is missing or `max-age=0`,
   - info if `max-age` is below one year,
   - info if `preload` is set without `includeSubDomains` or a one-year `max-age`, which the preload list requires.
+- A host that points to an internal address (e.g. `192.168.x.x`) is not requested; the check only gives an info.
 - Certificate errors are ignored here, because the HTTPS certificate check reports them.
 
 ## TLS certificate (MX / STARTTLS)

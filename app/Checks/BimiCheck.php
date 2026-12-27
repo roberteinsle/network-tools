@@ -3,7 +3,8 @@
 namespace App\Checks;
 
 use App\Enums\CheckType;
-use Illuminate\Support\Facades\Http;
+use App\Support\Dns\DnsException;
+use App\Support\Http\PublicHttp;
 use Throwable;
 
 class BimiCheck implements Check
@@ -41,7 +42,7 @@ class BimiCheck implements Check
             $out->error('Logo-URL muss HTTPS verwenden.');
         } else {
             try {
-                $res = Http::timeout(10)->get($logo);
+                $res = (new PublicHttp($ctx->dns))->follow($logo);
                 $body = $res->body();
                 if (! $res->successful()) {
                     $out->error("Logo nicht abrufbar (HTTP {$res->status()}).");
@@ -56,6 +57,8 @@ class BimiCheck implements Check
                         $out->warning('SVG ist größer als 32 KB.');
                     }
                 }
+            } catch (DnsException $e) {
+                throw $e; // nicht prüfbar statt Fehler
             } catch (Throwable $e) {
                 $out->error('Logo nicht abrufbar: '.mb_strimwidth($e->getMessage(), 0, 150, '…'));
             }

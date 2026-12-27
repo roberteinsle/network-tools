@@ -4,6 +4,8 @@ namespace App\Checks;
 
 use App\Enums\CheckType;
 use App\Support\Dns\DnsException;
+use App\Support\Http\BlockedAddressException;
+use App\Support\Http\PublicHttp;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -33,14 +35,22 @@ class HttpCheck implements Check
 
         foreach ($ctx->domain->webHosts() as $host) {
             try {
-                if ($ctx->dns->ips($host) === []) {
-                    continue;
-                }
+                $ips = $ctx->dns->ips($host);
             } catch (DnsException) {
                 continue;
             }
+            if ($ips === []) {
+                continue;
+            }
+            if (array_filter($ips, fn (string $ip) => ! PublicHttp::isPublicIp($ip)) !== []) {
+                $out->info("{$host}: zeigt auf eine interne Adresse – wird nicht abgerufen.");
+                $state[$host] = 'internal';
 
-            $state[$host] = ['http' => $this->checkRedirect($out, $host), 'hsts' => $this->checkHsts($out, $host)];
+                continue;
+            }
+
+            $http = new PublicHttp($ctx->dns);
+            $state[$host] = ['http' => $this->checkRedirect($out, $http, $host), 'hsts' => $this->checkHsts($out, $http, $host)];
         }
 
         if ($state === []) {
@@ -56,21 +66,20 @@ class HttpCheck implements Check
 
     private function client(): PendingRequest
     {
-        return Http::withoutRedirecting()
-            ->withoutVerifying() // Zertifikatsfehler meldet TlsWebCheck
+        return Http::withoutVerifying() // Zertifikatsfehler meldet TlsWebCheck
             ->timeout(10)
             ->connectTimeout(5)
             ->withUserAgent('Network-Tools (+https://network-tools.einsle.com)');
     }
 
-    private function checkRedirect(CheckOutcome $out, string $host): string
+    private function checkRedirect(CheckOutcome $out, PublicHttp $http, string $host): string
     {
         $url = "http://{$host}/";
         $hops = [];
 
         try {
             for ($i = 0; $i < self::MAX_HOPS; $i++) {
-                $res = $this->client()->get($url);
+                $res = $http->get($url, $this->client());
                 $hops[] = $res->status().' '.$url;
                 $location = $res->header('Location');
                 if (! $res->redirect() || $location === '') {
@@ -82,6 +91,8 @@ class HttpCheck implements Check
                     break;
                 }
             }
+        } catch (BlockedAddressException $e) {
+            $hops[] = '→ '.$url.' (nicht abgerufen: '.$e->getMessage().')';
         } catch (Throwable $e) {
             if ($hops === []) {
                 $out->info("{$host}: Port 80 nicht erreichbar – HTTP wird nicht angeboten.");
@@ -106,11 +117,11 @@ class HttpCheck implements Check
     }
 
     /** @return array{max_age:int, sub:bool, preload:bool}|string */
-    private function checkHsts(CheckOutcome $out, string $host): array|string
+    private function checkHsts(CheckOutcome $out, PublicHttp $http, string $host): array|string
     {
         try {
             /** @var Response $res */
-            $res = $this->client()->get("https://{$host}/");
+            $res = $http->get("https://{$host}/", $this->client());
         } catch (Throwable) {
             $out->info("{$host}: HTTPS nicht erreichbar – HSTS nicht prüfbar (siehe TLS-Prüfung).");
 

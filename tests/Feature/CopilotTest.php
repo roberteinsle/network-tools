@@ -210,7 +210,7 @@ class CopilotTest extends TestCase
     public function component_shows_escaped_markdown_answer_and_export(): void
     {
         $this->actingAs(User::create(['name' => 'Test User', 'email' => 'user@example.com']));
-        $fake = $this->fakeProvider("## Schritt 1\nSPF kürzen <script>alert(1)</script>");
+        $fake = $this->fakeProvider("## Schritt 1\nSPF kürzen <script>alert(1)</script> ![Schema](https://evil.example/x.png?d=1)");
         $this->model();
 
         Livewire::test(Copilot::class, ['domain' => 'example.com', 'results' => self::RESULTS])
@@ -219,6 +219,8 @@ class CopilotTest extends TestCase
             ->assertSee('KI-Empfehlung: SPF')
             ->assertSeeHtml('<h2>Schritt 1</h2>')
             ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSee('Schema')
+            ->assertDontSeeHtml('src="https://evil.example')
             ->assertSee('Export für KI-Chat')
             ->assertSee('v=spf1 include:a include:b -all');
 

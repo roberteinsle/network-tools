@@ -4,7 +4,7 @@
 
 - PHP 8.5, Laravel 13, Filament 5
 - PostgreSQL in production, SQLite for local development and tests
-- `laravel/passkeys` for passkey login, `anthropic-ai/sdk` for Claude in the AI copilot, `pear/net_dns2` for DNS queries (including DNSSEC and the AD flag)
+- `laravel/passkeys` for passkey login, `anthropic-ai/sdk` for Claude in the AI copilot, `mikepultz/netdns2` for DNS queries (including DNSSEC and the AD flag)
 - Docker image built with GitHub Actions and published to GitHub Container Registry, deployed with Coolify
 - Tests with PHPUnit
 

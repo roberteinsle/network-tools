@@ -12,8 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Coolify/Traefik terminiert TLS – Proxy-Header vertrauen (wichtig für signierte URLs)
-        $middleware->trustProxies(at: '*');
+        // Coolify/Traefik terminiert TLS – Client-Adresse und Protokoll vom Proxy übernehmen.
+        // Nie X-Forwarded-Host/-Prefix: Damit ließen sich Anmeldelinks auf fremde Seiten umlenken.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->redirectGuestsTo('/admin/login');
         $middleware->redirectUsersTo('/admin');
     })

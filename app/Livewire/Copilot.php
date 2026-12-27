@@ -8,6 +8,7 @@ use App\Models\AiModel;
 use App\Services\Ai\AiException;
 use App\Services\Copilot\Copilot as CopilotService;
 use App\Services\Copilot\CopilotPrompt;
+use App\Support\Markdown\NoImagesExtension;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -111,7 +112,7 @@ class Copilot extends Component
         return view('livewire.copilot', [
             'models' => AiModel::query()->active()->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'model']),
             'answerHtml' => $this->answer !== null
-                ? Str::markdown($this->answer, ['html_input' => 'escape', 'allow_unsafe_links' => false])
+                ? Str::markdown($this->answer, ['html_input' => 'escape', 'allow_unsafe_links' => false], [new NoImagesExtension])
                 : null,
             'exportText' => CopilotPrompt::export($this->domain, $this->results, $this->checkedAt, $this->context),
             'settingsUrl' => AiModelResource::getUrl(),
