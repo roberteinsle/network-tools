@@ -34,7 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
-            ->brandName('Network-Tools')
+            ->brandName(config('app.name'))
             // Angemeldet: Release, Commit und Commit-Datum klein unter dem Titel
             ->brandLogo(fn (): ?HtmlString => auth()->check() ? new HtmlString(view('filament.brand')->render()) : null)
             ->brandLogoHeight('2.5rem')

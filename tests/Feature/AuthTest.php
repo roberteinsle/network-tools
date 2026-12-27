@@ -166,4 +166,17 @@ class AuthTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'neu@example.com']);
     }
+
+    #[Test]
+    public function magic_link_mail_uses_the_name_and_button_colour_of_the_backend(): void
+    {
+        $mail = new MagicLinkMail('https://example.com/login');
+
+        $mail->assertHasSubject('Dein Anmeldelink für Network-Tools');
+        $mail->assertSeeInHtml('bei Network-Tools anzumelden');
+        $mail->assertDontSeeInHtml('<img', false);
+        app()->setLocale('de');
+        (new MagicLinkMail('https://example.com/login'))->assertSeeInHtml('Alle Rechte vorbehalten.');
+        $this->assertMatchesRegularExpression('/class="button button-primary"[^>]*background-color: #ffb900/', $mail->render());
+    }
 }
