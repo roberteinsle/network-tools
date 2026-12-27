@@ -27,12 +27,13 @@ class DomainAlertMail extends Mailable
     public function envelope(): Envelope
     {
         $worse = collect($this->changes)->where('kind', 'worse')->count();
+        $total = count($this->changes);
         $prefix = $this->run->status->emoji();
 
         $subject = match (true) {
             $this->initial => "Erstprüfung {$this->domain->name}: {$this->run->status->getLabel()}",
-            $worse > 0 => "{$this->domain->name}: {$worse} neue(s) Problem(e)",
-            default => "{$this->domain->name}: ".count($this->changes).' Änderung(en)',
+            $worse > 0 => "{$this->domain->name}: ".($worse === 1 ? '1 neues Problem' : "{$worse} neue Probleme"),
+            default => "{$this->domain->name}: ".($total === 1 ? '1 Änderung' : "{$total} Änderungen"),
         };
 
         return new Envelope(subject: "{$prefix} {$subject}");
