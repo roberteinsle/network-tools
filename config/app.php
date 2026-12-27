@@ -11,9 +11,12 @@ return [
     | framework needs to place the application's name in a notification or
     | other UI elements where an application name needs to be displayed.
     |
+    | Fest wie im Backend, damit E-Mails und Seiten überall gleich heißen.
+    | APP_NAME bestimmt nur noch die Präfixe von Cache, Redis und Session-Cookie.
+    |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => 'Network-Tools',
 
     /*
     | Build-Informationen (setzt die GitHub Action als Build-Argumente ins Image;
