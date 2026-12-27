@@ -41,7 +41,7 @@ class ProblemDomains extends TableWidget
             ->recordUrl(fn (Domain $record) => DomainResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('rank')->label('#')->rowIndex(),
-                TextColumn::make('name')->label('Domain')->weight('medium'),
+                TextColumn::make('name')->label('Domain')->weight('medium')->color('primary'),
                 TextColumn::make('customer.name')->label('Kunde')->placeholder('–'),
                 TextColumn::make('last_status')->label('Status')->badge(),
                 TextColumn::make('error_count')->label('Fehler')->numeric()->color('danger'),

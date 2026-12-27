@@ -28,7 +28,7 @@ class RecentChanges extends TableWidget
             ->recordUrl(fn (CheckRun $record) => CheckRunResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('finished_at')->label('Zeitpunkt')->since()->dateTimeTooltip('d.m.Y H:i'),
-                TextColumn::make('domain.name')->label('Domain')->weight('medium'),
+                TextColumn::make('domain.name')->label('Domain')->weight('medium')->color('primary'),
                 TextColumn::make('changes')
                     ->label('Änderungen')
                     ->state(fn (CheckRun $record) => collect($record->changes)

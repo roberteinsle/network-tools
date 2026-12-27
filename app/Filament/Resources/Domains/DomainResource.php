@@ -22,7 +22,6 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -240,12 +239,16 @@ class DomainResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with(['customer', 'latestRun.results']))
             // Standard: Kunden mit den meisten Domains zuerst, innerhalb des Kunden Domainname A–Z
             ->defaultSort(fn (Builder $query): Builder => self::sortByCustomerSize($query))
+            ->searchPlaceholder('Domain oder Kunde suchen')
+            // Klick auf die Zeile öffnet die Domain; ohne diese Angabe ginge er zum Bearbeiten
+            ->recordUrl(fn (Domain $record): string => self::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('name')
                     ->label('Domain')
                     ->searchable()
                     ->sortable()
-                    ->weight('medium'),
+                    ->weight('medium')
+                    ->color('primary'),
                 TextColumn::make('customer.name')
                     ->label('Kunde')
                     ->searchable()
@@ -283,8 +286,8 @@ class DomainResource extends Resource
             ])
             ->recordActions([
                 self::checkNowAction(),
-                ViewAction::make(),
-                EditAction::make(),
+                // Nur Symbol, damit die Aktionen auch bei 1280 px Breite sichtbar bleiben
+                EditAction::make()->iconButton()->tooltip('Bearbeiten'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
