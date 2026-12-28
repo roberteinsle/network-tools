@@ -60,6 +60,7 @@ Self-hosted domain monitor: Laravel 13 + Filament 5 on PHP 8.5, PostgreSQL in pr
 - `scheduler` runs `domains:check-due` every 5 minutes, `worker` runs `CheckDomainJob` (timeout 300 s, `DB_QUEUE_RETRY_AFTER` must be larger), `model:prune` runs nightly.
 - Alert recipients are resolved in `Domain::recipientsFor()`: global and domain addresses always, customer addresses only if the customer's `App\Enums\NotifyLevel` covers the changes.
 - Build info (release, commit, commit date) comes from the build args `APP_VERSION`, `APP_COMMIT`, `APP_COMMIT_DATE` (set in `.github/workflows/build.yml`) and is shown below the title (brand logo view `filament.brand`) via `App\Support\BuildInfo`.
+- Privacy policy (`/datenschutz`, `PrivacyController`, `resources/views/public/privacy.blade.php`): operator details come only from `AppSetting`; without them the page is a 404 and `public.privacy-links` renders nothing. Whenever a feature sends personal data to a new service, sets a cookie or stores new personal data, update the text there.
 - Settings live in the single-row `app_settings` table (`AppSetting::current()`); secrets are encrypted with `APP_KEY`.
 
 ## Rules

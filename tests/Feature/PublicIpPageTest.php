@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Support\Dns\DnsResolver;
 use App\Support\Dns\NameserverProbe;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\FakeDnsResolver;
@@ -11,6 +12,8 @@ use Tests\TestCase;
 
 class PublicIpPageTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
