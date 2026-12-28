@@ -38,6 +38,24 @@ Until SMTP is saved, mails go to the application log.
 | Default interval for new domains | every 6 hours | Options: hourly, every 3, 6 or 12 hours, daily. |
 | Keep logs (days) | 180 | Older check runs are deleted at night; the latest run of each domain is always kept. |
 
+### Privacy policy (Datenschutz)
+
+network-tools includes a German privacy policy at `/datenschutz` that describes what the app itself does: the public IP page with its services (ipinfo.io, RDAP, DNS resolvers, OpenStreetMap), cookies, login, backend data and the AI providers of active models. You only add who runs the installation:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| Name or company, address, email | yes | The controller shown at the top of the page. |
+| Hosting provider with address | yes | Where the server runs. |
+| Phone, link to the imprint | no | The imprint link also appears next to every privacy link. |
+| App runs behind Cloudflare | no | Adds the section about Cloudflare. |
+
+The page and its links (public IP page, login, login link page, footer of the backend) only appear once all required fields are saved; until then `/datenschutz` answers 404. The details are stored in your database only.
+
+Things to check yourself:
+
+- Turn off Cloudflare Web Analytics for the host. Cloudflare injects it without any change in the app, the policy does not mention it, and it would need consent.
+- The text is a template, not legal advice. Compare it with your setup, e.g. how long your proxy keeps access logs.
+
 ### DNS
 
 - **Resolvers for checks:** defaults to `1.1.1.1`, `8.8.8.8` and `9.9.9.9`. They must validate DNSSEC (set the AD flag), otherwise the DNSSEC check is inaccurate.

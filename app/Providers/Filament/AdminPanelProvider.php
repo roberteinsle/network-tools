@@ -16,6 +16,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -66,6 +67,8 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([])
             // Passkey-Client (Vite-Bundle) auf allen Panel-Seiten inkl. Login laden
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => Blade::render("@vite('resources/js/passkeys.js')"))
+            // Datenschutz und Impressum auf der Login-Seite und unter jeder Backend-Seite
+            ->renderHook(PanelsRenderHook::FOOTER, fn (): View => view('public.privacy-links'))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

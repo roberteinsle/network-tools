@@ -176,6 +176,7 @@
     <footer>
         <p>Im Terminal: <code class="mono">curl {{ preg_replace('#^https?://#', '', rtrim(url('/'), '/')) }}</code></p>
         <p>Geodaten: ipinfo.io · Netz: RDAP · Karte: © OpenStreetMap-Mitwirkende · <a href="{{ url('/admin') }}">Anmelden</a></p>
+        @include('public.privacy-links')
     </footer>
 </main>
 

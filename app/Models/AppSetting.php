@@ -16,6 +16,7 @@ class AppSetting extends Model
         'dns_resolvers', 'rbl_resolvers', 'spamhaus_dqs_key',
         'cert_warning_days', 'cert_error_days', 'domain_warning_days', 'domain_error_days',
         'default_interval_minutes', 'retention_days',
+        'operator_name', 'operator_address', 'operator_email', 'operator_phone', 'operator_hosting', 'uses_cloudflare', 'imprint_url',
     ];
 
     protected $hidden = ['smtp_password', 'spamhaus_dqs_key'];
@@ -32,6 +33,7 @@ class AppSetting extends Model
             'dns_resolvers' => 'array',
             'rbl_resolvers' => 'array',
             'notify_on_recovery' => 'boolean',
+            'uses_cloudflare' => 'boolean',
         ];
     }
 
@@ -57,6 +59,13 @@ class AppSetting extends Model
     public static function flush(): void
     {
         self::$cached = null;
+    }
+
+    /** Erst mit allen Pflichtangaben zum Betreiber gibt es die Datenschutzerklärung und die Links dorthin. */
+    public function privacyConfigured(): bool
+    {
+        return filled($this->operator_name) && filled($this->operator_address)
+            && filled($this->operator_email) && filled($this->operator_hosting);
     }
 
     public function smtpConfigured(): bool

@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -136,6 +137,30 @@ class Settings extends Page
                                         ->placeholder(fn ($get) => $get('has_dqs_key') ? '•••••••• (gespeichert – leer lassen zum Beibehalten)' : 'nicht gesetzt – Spamhaus wird nicht abgefragt'),
                                     Toggle::make('remove_dqs_key')->label('Gespeicherten Schlüssel entfernen')->default(false)
                                         ->visible(fn ($get) => $get('has_dqs_key')),
+                                ]),
+                        ]),
+                    Tab::make('Datenschutz')
+                        ->icon(Heroicon::OutlinedShieldCheck)
+                        ->schema([
+                            Section::make('Angaben zum Betreiber')
+                                ->description('Daraus entsteht die öffentliche Datenschutzerklärung unter /datenschutz. Sie erscheint erst, wenn Name, Anschrift, E-Mail und Hosting ausgefüllt sind, und ist dann auf der Startseite, der Login-Seite und im Backend verlinkt.')
+                                ->columns(2)
+                                ->schema([
+                                    TextInput::make('operator_name')->label('Name oder Firma')->maxLength(255)
+                                        ->requiredWith('operator_address,operator_email,operator_hosting'),
+                                    TextInput::make('operator_email')->label('E-Mail für Datenschutzanfragen')->email()->maxLength(255)
+                                        ->requiredWith('operator_name,operator_address,operator_hosting'),
+                                    Textarea::make('operator_address')->label('Anschrift')->rows(3)->maxLength(500)
+                                        ->requiredWith('operator_name,operator_email,operator_hosting'),
+                                    Textarea::make('operator_hosting')->label('Hosting-Anbieter mit Anschrift')->rows(3)->maxLength(500)
+                                        ->requiredWith('operator_name,operator_address,operator_email')
+                                        ->helperText('Bei eigenem Server zum Beispiel: Eigener Server am Sitz des Betreibers.'),
+                                    TextInput::make('operator_phone')->label('Telefon (optional)')->tel()->maxLength(50),
+                                    TextInput::make('imprint_url')->label('Link zum Impressum (optional)')->url()->startsWith(['https://', 'http://'])->maxLength(255)
+                                        ->placeholder('https://www.beispiel.de/impressum'),
+                                    Toggle::make('uses_cloudflare')->label('Die App läuft hinter Cloudflare')
+                                        ->helperText('Ergänzt den Abschnitt zu Cloudflare. Web Analytics von Cloudflare vorher abschalten: Die Erklärung nennt keine Statistik, und dafür wäre eine Zustimmung nötig.')
+                                        ->columnSpanFull(),
                                 ]),
                         ]),
                 ]),
