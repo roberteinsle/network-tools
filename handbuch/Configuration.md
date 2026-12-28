@@ -48,12 +48,13 @@ network-tools includes a German privacy policy at `/datenschutz` that describes 
 | Hosting provider with address | yes | Where the server runs. |
 | Phone, link to the imprint | no | The imprint link also appears next to every privacy link. |
 | App runs behind Cloudflare | no | Adds the section about Cloudflare. |
+| Cloudflare Web Analytics is active | no | Adds the section about statistics. |
 
 The page and its links (public IP page, login, login link page, footer of the backend) only appear once all required fields are saved; until then `/datenschutz` answers 404. The details are stored in your database only.
 
 Things to check yourself:
 
-- Turn off Cloudflare Web Analytics for the host. Cloudflare injects it without any change in the app, the policy does not mention it, and it would need consent.
+- Cloudflare can inject Web Analytics without any change in the app; look for `static.cloudflareinsights.com` in the browser's network tools. Turn it off in Cloudflare, or switch on the field above so the policy mentions it. The app does not ask visitors for consent.
 - The text is a template, not legal advice. Compare it with your setup, e.g. how long your proxy keeps access logs.
 
 ### DNS

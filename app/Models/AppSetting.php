@@ -16,7 +16,7 @@ class AppSetting extends Model
         'dns_resolvers', 'rbl_resolvers', 'spamhaus_dqs_key',
         'cert_warning_days', 'cert_error_days', 'domain_warning_days', 'domain_error_days',
         'default_interval_minutes', 'retention_days',
-        'operator_name', 'operator_address', 'operator_email', 'operator_phone', 'operator_hosting', 'uses_cloudflare', 'imprint_url',
+        'operator_name', 'operator_address', 'operator_email', 'operator_phone', 'operator_hosting', 'uses_cloudflare', 'uses_web_analytics', 'imprint_url',
     ];
 
     protected $hidden = ['smtp_password', 'spamhaus_dqs_key'];
@@ -34,6 +34,7 @@ class AppSetting extends Model
             'rbl_resolvers' => 'array',
             'notify_on_recovery' => 'boolean',
             'uses_cloudflare' => 'boolean',
+            'uses_web_analytics' => 'boolean',
         ];
     }
 

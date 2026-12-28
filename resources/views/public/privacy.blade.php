@@ -69,7 +69,13 @@
         <h2>4. Cookies</h2>
         <p>Die Anwendung setzt nur technisch notwendige Cookies (§ 25 Abs. 2 Nr. 2 TDDDG): ein Sitzungs-Cookie und ein Cookie zum Schutz von Formularen, die beide nach {{ $sessionHours }} Stunden ohne Aufruf ablaufen, und nach der Anmeldung ein Cookie, das Sie angemeldet hält. Zur Sitzung speichern wir IP-Adresse, Browserkennung und Zeitpunkt des letzten Aufrufs. Abgelaufene Sitzungen werden automatisch gelöscht.</p>
 
-        <h2>5. Anmeldung und Backend</h2>
+        @if ($settings->uses_web_analytics)
+            <h2>5. Statistik</h2>
+            <p>Um Aufrufe und Ladezeiten zu messen, nutzen wir <strong>Cloudflare Web Analytics</strong> der Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. Ihr Browser lädt dafür ein Skript von static.cloudflareinsights.com und sendet an Cloudflare die aufgerufene Adresse, die verweisende Seite, Angaben zu Browser und Gerät sowie Messwerte zur Ladezeit. Technisch bedingt erhält Cloudflare dabei auch Ihre IP-Adresse, speichert sie nach eigenen Angaben für die Statistik aber nicht. Das Skript setzt keine Cookies und speichert nichts auf Ihrem Gerät. Die Daten können in den USA verarbeitet werden.</p>
+            <p>Rechtsgrundlage ist unser berechtigtes Interesse an einer zuverlässigen und schnellen Anwendung (Art. 6 Abs. 1 lit. f DSGVO). Sie können widersprechen (siehe „Ihre Rechte“) oder das Skript mit einem Werbe- oder Skriptblocker verhindern.</p>
+        @endif
+
+        <h2>{{ $settings->uses_web_analytics ? 6 : 5 }}. Anmeldung und Backend</h2>
         <p>Konten legt nur der Betreiber an; eine öffentliche Registrierung gibt es nicht. Zu einem Konto speichern wir Name, E-Mail-Adresse und die öffentlichen Schlüssel der eingerichteten Passkeys. Fingerabdruck oder Gesichtsdaten verlassen Ihr Gerät nicht. Anmeldelinks verschicken wir per E-Mail über den eingerichteten Mailserver; sie gelten {{ \App\Services\Auth\MagicLink::MINUTES }} Minuten.</p>
         <p>Im Backend stehen außerdem Kontaktdaten und Empfängeradressen von Kunden sowie Prüfergebnisse zu ihren Domains. Prüfergebnisse löschen wir nach {{ $settings->retention_days }} Tagen, das jeweils letzte Ergebnis einer Domain bleibt erhalten. Konten und Kundendaten bleiben gespeichert, bis sie gelöscht werden.</p>
         <p>Angemeldete Benutzer: Für das Profilbild lädt der Browser ein Bild von <strong>ui-avatars.com</strong>, das dabei IP-Adresse und Initialen erhält.</p>
@@ -78,7 +84,7 @@
         @endif
         <p>Rechtsgrundlage ist die Durchführung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO) und im Übrigen unser berechtigtes Interesse an der Überwachung der Domains (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
-        <h2>6. Ihre Rechte</h2>
+        <h2>{{ $settings->uses_web_analytics ? 7 : 6 }}. Ihre Rechte</h2>
         <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine formlose E-Mail an die oben genannte Adresse genügt, auch wenn Ihr Konto gelöscht werden soll.</p>
         <p><strong>Widerspruchsrecht (Art. 21 DSGVO):</strong> Verarbeiten wir Daten auf Grundlage unseres berechtigten Interesses, können Sie dem aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen.</p>
         <p>Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO).</p>

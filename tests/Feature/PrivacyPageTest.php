@@ -56,6 +56,7 @@ class PrivacyPageTest extends TestCase
             ->assertSee('nach 2 Stunden')
             ->assertSee('https://example.com/impressum')
             ->assertDontSee('Cloudflare')
+            ->assertSee('5. Anmeldung und Backend')
             ->assertDontSee('KI-Anbieter');
 
         foreach (['/', '/admin/login'] as $url) {
@@ -70,10 +71,13 @@ class PrivacyPageTest extends TestCase
     {
         AiModel::create(['name' => 'Claude', 'provider' => AiProvider::Anthropic, 'model' => 'x', 'api_key' => 'k', 'active' => true]);
         AiModel::create(['name' => 'Aus', 'provider' => AiProvider::OpenRouter, 'model' => 'x', 'api_key' => 'k', 'active' => false]);
-        AppSetting::current()->update([...self::OPERATOR, 'operator_address' => '<script>alert(1)</script>', 'uses_cloudflare' => true]);
+        AppSetting::current()->update([...self::OPERATOR, 'operator_address' => '<script>alert(1)</script>', 'uses_cloudflare' => true, 'uses_web_analytics' => true]);
 
         $this->get('/datenschutz')->assertOk()
             ->assertSee('Cloudflare, Inc.')
+            ->assertSee('5. Statistik')
+            ->assertSee('static.cloudflareinsights.com')
+            ->assertSee('7. Ihre Rechte')
             ->assertSee('KI-Anbieter (Anthropic)')
             ->assertDontSee('OpenRouter')
             ->assertDontSee('<script>alert(1)</script>', false);
@@ -89,7 +93,8 @@ class PrivacyPageTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['operator_address', 'operator_email', 'operator_hosting', 'imprint_url']);
 
-        Livewire::test(Settings::class)->fillForm(self::OPERATOR)->call('save')->assertHasNoFormErrors();
+        Livewire::test(Settings::class)->fillForm([...self::OPERATOR, 'uses_web_analytics' => true])->call('save')->assertHasNoFormErrors();
         $this->assertTrue(AppSetting::current()->privacyConfigured());
+        $this->assertTrue(AppSetting::current()->uses_web_analytics);
     }
 }

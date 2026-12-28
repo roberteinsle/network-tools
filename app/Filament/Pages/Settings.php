@@ -159,7 +159,10 @@ class Settings extends Page
                                     TextInput::make('imprint_url')->label('Link zum Impressum (optional)')->url()->startsWith(['https://', 'http://'])->maxLength(255)
                                         ->placeholder('https://www.beispiel.de/impressum'),
                                     Toggle::make('uses_cloudflare')->label('Die App läuft hinter Cloudflare')
-                                        ->helperText('Ergänzt den Abschnitt zu Cloudflare. Web Analytics von Cloudflare vorher abschalten: Die Erklärung nennt keine Statistik, und dafür wäre eine Zustimmung nötig.')
+                                        ->helperText('Ergänzt den Abschnitt zu Cloudflare.')
+                                        ->columnSpanFull(),
+                                    Toggle::make('uses_web_analytics')->label('Cloudflare Web Analytics ist aktiv')
+                                        ->helperText('Ergänzt den Abschnitt zur Statistik. Cloudflare fügt sie ohne Zutun der App ein. Eine Zustimmung fragt die App nicht ab; ob du eine brauchst, musst du selbst klären.')
                                         ->columnSpanFull(),
                                 ]),
                         ]),
