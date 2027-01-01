@@ -45,6 +45,8 @@ class ResultSchema
                         ->columnSpan(['md' => 3]),
                 ]),
                 Section::make('Details')
+                    // Neuer Prüflauf = neuer Abschnitt, damit „aufgeklappt“ nach dem Nachladen zum neuen Status passt
+                    ->key(fn ($record) => 'details-'.$record?->check?->value.'-'.$record?->id)
                     ->collapsed(fn ($record) => (bool) $record?->status?->isQuiet())
                     ->compact()
                     ->schema([

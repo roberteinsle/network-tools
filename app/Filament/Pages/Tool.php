@@ -12,6 +12,7 @@ use App\Models\CheckRun;
 use App\Services\Lookup\DnssecLookup;
 use App\Services\Lookup\ToolRunner;
 use App\Support\Cloudflare;
+use App\Support\HostInput;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -103,7 +104,8 @@ class Tool extends Page
 
     private function normalize(string $name): string
     {
-        $name = rtrim(mb_strtolower(trim($name)), '.');
+        $name = $this->getTool()->expectsDomain() ? HostInput::domain($name) : HostInput::host($name);
+        $name = rtrim(mb_strtolower($name), '.');
         if ($name !== '' && ! filter_var($name, FILTER_VALIDATE_IP) && preg_match('/[^\x20-\x7e]/', $name)) {
             $name = idn_to_ascii($name, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $name;
         }
@@ -136,6 +138,8 @@ class Tool extends Page
             ->placeholder($tool->placeholder())
             ->required($tool !== DnsTool::IpInfo)
             ->maxLength(253)
+            // Kopierte Adressen wie https://beispiel.de/ annehmen
+            ->mutateStateForValidationUsing(fn (?string $state) => filled($state) ? $this->normalize($state) : $state)
             ->autofocus();
 
         $name = in_array($tool, [DnsTool::Ptr, DnsTool::IpInfo], true)
@@ -144,7 +148,7 @@ class Tool extends Page
                     $fail('Bitte eine IPv4-/IPv6-Adresse oder einen Hostnamen eingeben.');
                 }
             })
-            : $name->regex($hostPattern)->validationMessages(['regex' => 'Bitte einen gültigen Namen ohne http:// und ohne Pfad eingeben.']);
+            : $name->regex($hostPattern)->validationMessages(['regex' => "Bitte einen gültigen Namen eingeben, zum Beispiel {$tool->placeholder()}."]);
 
         $extra = match ($tool) {
             DnsTool::Dkim => [

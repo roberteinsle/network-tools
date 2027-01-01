@@ -25,14 +25,14 @@ Customers group domains, which is useful for agencies and IT service providers.
 
 | Field | Description |
 | --- | --- |
-| Domain name | Normalized automatically: lower case, no trailing dot, internationalized names as Punycode. |
+| Domain name | Normalized automatically: lower case, no trailing dot, internationalized names as Punycode. A copied address such as `https://www.example.com/contact` is accepted and reduced to `example.com`; a typed `www.example.com` without `https://` is kept. |
 | Customer | Optional. A new customer can be created right from the field. |
 | Registrar | Where the domain was bought (e.g. Hetzner, Artfiles, Cloudflare). Empty: the registrar from RDAP is shown, if the TLD offers RDAP (not for `.de`). |
 | DNS management (*DNS-Verwaltung*) | Where the DNS zone is managed. Empty: detected from the name servers. Only needed for name servers with your own names (e.g. `ns1.customer.com`). |
 | Active | Only active domains are checked automatically. |
 | Check interval | Hourly, every 3, 6 or 12 hours, or daily. New domains use the default from the settings. |
 | DKIM | Inherit providers from the customer, or pick providers for this domain; plus custom selectors. |
-| Web hosts | Hosts for the A/AAAA and HTTPS certificate checks. Empty means the domain and `www.`. |
+| Web hosts | Hosts for the A/AAAA and HTTPS certificate checks. Empty means the domain and `www.`. Copied addresses are reduced to the host name. |
 | Outgoing mail server IPs | Checked for PTR and blacklists in addition to the MX IPs. |
 | Expected SRV services | SRV services that must exist, as `_service._protocol` (e.g. `_imaps._tcp`). A missing one is a warning; see [Checks](Checks.md#srv-services). |
 | Check MX STARTTLS certificates | Needs outgoing port 25. Also enables the DANE certificate comparison. |
@@ -43,7 +43,9 @@ Customers group domains, which is useful for agencies and IT service providers.
 
 The domain list shows status, number of problems, customer and the time of the last check, with filters for status, customer and active. By default it is sorted by customer, the customer with the most domains first, and within each customer by domain name A–Z; domains without a customer come last. Clicking a column header sorts by that column instead. The search covers domain and customer names. Clicking a row opens the domain; the pencil opens the form. **Check now** runs a check immediately, for one domain or as a bulk action.
 
-The domain page opens with the overall status in large type and the number of errors and warnings of the latest check. **Check now** is the main button at the top.
+The domain page opens with the overall status in large type and the number of errors and warnings of the latest check. **Check now** is the main button at the top. While a check is waiting or running (also a scheduled one), the page shows *Prüfung läuft* and the button is disabled; the result, the details and the history then update by themselves. If a check ends without a result, the page says so.
+
+Deleting a domain also deletes its check history; the confirmation names how many check runs are lost. Forms (domains, customers, settings) warn when you leave them with unsaved changes.
 
 The overview on the domain page shows the **registrar** and the **DNS management**. The registrar is the value entered on the domain, otherwise the one from RDAP (marked *laut RDAP*). DNS management is the value entered, otherwise the provider detected from the name servers of the latest check (marked *erkannt*), e.g. Cloudflare, AWS Route 53, Hetzner, Artfiles, IONOS, Strato, INWX, ALL-INKL.COM or Azure DNS; zones with several providers show all of them. If the entered value does not match the name servers (e.g. after a move), the detected provider is shown next to it. Unknown name servers are listed as *nicht erkannt*.
 
@@ -51,7 +53,7 @@ The domain page shows the current result of every check and the history of its c
 
 ## Tools
 
-Four menu groups contain tools that query any name on demand. They store nothing and send no mail. Every tool has its own page at `/admin/tools/<tool>`; append `?q=<name>` to open it with the name filled in. Internationalized names are converted to Punycode. Answers come from the resolvers configured in the settings unless noted otherwise.
+Four menu groups contain tools that query any name on demand. They store nothing and send no mail. Every tool has its own page at `/admin/tools/<tool>`; append `?q=<name>` to open it with the name filled in. Internationalized names are converted to Punycode, and copied addresses such as `https://www.example.com/` are reduced to the host name (tools that ask for a domain also drop `www.`). Answers come from the resolvers configured in the settings unless noted otherwise.
 
 ### Werkzeuge (DNS records)
 

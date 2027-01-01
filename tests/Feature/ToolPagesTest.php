@@ -157,6 +157,14 @@ class ToolPagesTest extends TestCase
     }
 
     #[Test]
+    public function tools_accept_copied_addresses(): void
+    {
+        $this->tool(DnsTool::Mx, ['name' => 'https://www.example.com/kontakt'])->assertSet('queried', 'example.com')->assertSee('mx1.example.com');
+        $this->tool(DnsTool::Cname, ['name' => 'https://www.example.com/'])->assertSet('queried', 'www.example.com')->assertSee('web.example.com');
+        $this->tool(DnsTool::Ptr, ['name' => 'http://203.0.113.10:8080/'])->assertSet('queried', '203.0.113.10');
+    }
+
+    #[Test]
     public function ptr_tool_confirms_forward_resolution(): void
     {
         $this->tool(DnsTool::Ptr, ['name' => '203.0.113.10'])

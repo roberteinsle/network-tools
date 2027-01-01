@@ -7,6 +7,7 @@ use App\Filament\Pages\Settings;
 use App\Filament\Resources\Blacklists\Pages\ManageBlacklists;
 use App\Filament\Resources\Domains\DomainResource;
 use App\Filament\Resources\Domains\Pages\CreateDomain;
+use App\Filament\Resources\Domains\Pages\EditDomain;
 use App\Filament\Resources\Domains\Pages\ListDomains;
 use App\Filament\Resources\Domains\Pages\ViewDomain;
 use App\Jobs\CheckDomainJob;
@@ -16,7 +17,9 @@ use App\Models\CheckRun;
 use App\Models\Customer;
 use App\Models\Domain;
 use App\Models\User;
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -170,9 +173,108 @@ class PanelTest extends TestCase
     public function invalid_domain_names_are_rejected(): void
     {
         Livewire::test(CreateDomain::class)
-            ->fillForm(['name' => 'https://example.org/pfad', 'check_interval_minutes' => 360])
+            ->fillForm(['name' => 'kein gültiger name', 'check_interval_minutes' => 360])
             ->call('create')
             ->assertHasFormErrors(['name' => 'regex']);
+    }
+
+    #[Test]
+    public function copied_addresses_become_domain_names(): void
+    {
+        Queue::fake();
+
+        Livewire::test(CreateDomain::class)
+            ->fillForm(['name' => 'https://www.Beispiel.de/kontakt?x=1', 'web_hosts' => ['https://shop.beispiel.de/'], 'check_interval_minutes' => 360])
+            ->assertFormSet(['name' => 'Beispiel.de', 'web_hosts' => ['shop.beispiel.de']])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame(['shop.beispiel.de'], Domain::firstWhere('name', 'beispiel.de')->web_hosts);
+
+        // Doppelte werden auch in anderer Schreibweise erkannt
+        Livewire::test(CreateDomain::class)
+            ->fillForm(['name' => 'https://EXAMPLE.com/', 'check_interval_minutes' => 360])
+            ->call('create')
+            ->assertHasFormErrors(['name' => 'unique']);
+    }
+
+    #[Test]
+    public function domain_page_waits_for_a_check_and_shows_its_result(): void
+    {
+        Queue::fake();
+        $this->domain->forceFill(['last_checked_at' => now()->subHour()])->save();
+        $lock = Cache::lock(UniqueLock::getKey(new CheckDomainJob($this->domain)));
+
+        $page = Livewire::test(ViewDomain::class, ['record' => $this->domain->id])
+            ->assertDontSeeHtml('wire:poll.3s')
+            ->callAction('checkNow')
+            ->assertSeeHtml('wire:poll.3s')
+            ->assertActionDisabled('checkNow')
+            ->call('refreshCheck')
+            ->assertSet('checking', true)
+            ->assertNotDispatched(ViewDomain::CHECK_FINISHED);
+        Queue::assertPushed(CheckDomainJob::class, 1);
+
+        // Neu geöffnet zeigt die Seite die laufende Prüfung auch
+        Livewire::test(ViewDomain::class, ['record' => $this->domain->id])->assertSet('checking', true);
+
+        CheckRun::create(['domain_id' => $this->domain->id, 'status' => CheckStatus::Ok, 'started_at' => now(), 'finished_at' => now(), 'duration_ms' => 1]);
+        $this->domain->forceFill(['last_status' => CheckStatus::Ok, 'last_checked_at' => now()])->save();
+        $lock->forceRelease();
+
+        $page->call('refreshCheck')
+            ->assertSet('checking', false)
+            ->assertDontSeeHtml('wire:poll.3s')
+            ->assertSee('0 Fehler · 0 Warnungen')
+            ->assertActionEnabled('checkNow')
+            ->assertDispatched(ViewDomain::CHECK_FINISHED)
+            ->assertNotified('Prüfung abgeschlossen');
+    }
+
+    #[Test]
+    public function domain_page_reports_a_check_that_ended_without_a_result(): void
+    {
+        Queue::fake();
+        $this->domain->forceFill(['last_checked_at' => now()->subHour()])->save();
+
+        $page = Livewire::test(ViewDomain::class, ['record' => $this->domain->id])->callAction('checkNow');
+        Cache::lock(UniqueLock::getKey(new CheckDomainJob($this->domain)))->forceRelease();
+
+        $page->call('refreshCheck')
+            ->assertSet('checking', false)
+            ->assertNotified('Prüfung ohne Ergebnis beendet');
+    }
+
+    #[Test]
+    public function deleting_a_domain_names_the_lost_check_history(): void
+    {
+        $page = Livewire::test(EditDomain::class, ['record' => $this->domain->id])->mountAction('delete');
+        $this->assertSame(
+            'example.com und 1 gespeicherte Prüfung werden gelöscht. Das lässt sich nicht rückgängig machen.',
+            $page->instance()->getMountedAction()->getModalDescription(),
+        );
+
+        $other = Domain::create(['name' => 'other.example']);
+        $list = Livewire::test(ListDomains::class)->mountTableBulkAction('delete', [$this->domain, $other]);
+        $this->assertSame(
+            '2 Domains und 1 gespeicherte Prüfung werden gelöscht. Das lässt sich nicht rückgängig machen.',
+            $list->instance()->getMountedAction()->getModalDescription(),
+        );
+    }
+
+    #[Test]
+    public function forms_warn_about_unsaved_changes_and_saving_clears_the_warning(): void
+    {
+        foreach (["/admin/domains/{$this->domain->id}/edit", '/admin/settings'] as $url) {
+            $this->get($url)->assertSee('setUpFilamentUnsavedDataChangesAlert', false);
+        }
+
+        $page = Livewire::test(Settings::class);
+        $before = $page->get('savedDataHash');
+        $page->fillForm(['smtp_host' => 'smtp.example.com', 'mail_from_address' => 'monitor@example.com'])
+            ->assertSet('savedDataHash', $before)
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNotSame($before, $page->get('savedDataHash'));
     }
 
     #[Test]

@@ -68,6 +68,7 @@ Self-hosted domain monitor: Laravel 13 + Filament 5 on PHP 8.5, PostgreSQL in pr
 - No personal data of the maintainer in the repository (code, docs, handbuch/, wiki, commits, issues).
 - Spamhaus only via DQS with the user's key; public Spamhaus zones are never queried.
 - HTTP requests whose target a monitored domain decides (web hosts, MTA-STS policy, BIMI logo) go through `App\Support\Http\PublicHttp`, never directly through `Http::`: it refuses internal addresses, also after redirects.
+- Host and domain inputs accept copied URLs: extract the name only through `App\Support\HostInput` (`host()`, `domain()`).
 - Never trust `X-Forwarded-Host`/`X-Forwarded-Prefix` (`bootstrap/app.php`); in production all links are built from `APP_URL`.
 - "Not checkable" (`CheckStatus::Unknown`) must never trigger an alert.
 - "Not relevant" (`CheckStatus::NotApplicable`, e.g. MTA-STS for a domain without MX) is never a problem. The overall domain status comes from `CheckStatus::overall()`: info and not relevant count as OK.

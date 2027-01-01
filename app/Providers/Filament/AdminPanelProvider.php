@@ -51,6 +51,8 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Einstellungen')->collapsed(false),
             ])
             ->databaseNotifications(false)
+            // Warnung beim Verlassen eines Formulars mit ungespeicherten Änderungen
+            ->unsavedChangesAlerts()
             // Menüeinträge der Werkzeuge kommen aus der DnsTool-Registry (eine Seite für alle)
             ->navigationItems(array_map(fn (DnsTool $tool) => NavigationItem::make($tool->label())
                 ->group($tool->group())
