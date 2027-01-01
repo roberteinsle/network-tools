@@ -14,6 +14,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Pages\Concerns\HasUnsavedDataChangesAlert;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -30,6 +31,8 @@ use UnitEnum;
  */
 class Settings extends Page
 {
+    use HasUnsavedDataChangesAlert;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
     protected static string|UnitEnum|null $navigationGroup = 'Einstellungen';
@@ -47,8 +50,9 @@ class Settings extends Page
         $settings = AppSetting::current();
         $this->form->fill([
             ...$settings->attributesToArray(),
-            'smtp_password' => null,
-            'spamhaus_dqs_key' => null,
+            // '' statt null: So meldet der Browser leere Passwortfelder, sonst gälten sie sofort als geändert
+            'smtp_password' => '',
+            'spamhaus_dqs_key' => '',
             'has_smtp_password' => filled($settings->smtp_password),
             'has_dqs_key' => filled($settings->spamhaus_dqs_key),
         ]);
@@ -189,6 +193,7 @@ class Settings extends Page
         $settings->fill($values)->save();
         AppSetting::flush();
         $this->mount();
+        $this->rememberData();
 
         Notification::make()->title('Einstellungen gespeichert')->success()->send();
     }

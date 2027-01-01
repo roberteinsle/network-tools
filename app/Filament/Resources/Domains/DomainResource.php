@@ -15,7 +15,9 @@ use App\Filament\Resources\Domains\RelationManagers\CheckRunsRelationManager;
 use App\Filament\Support\ResultSchema;
 use App\Jobs\CheckDomainJob;
 use App\Models\AppSetting;
+use App\Models\CheckRun;
 use App\Models\Domain;
+use App\Support\HostInput;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -34,6 +36,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -43,6 +46,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Livewire\Component;
 use UnitEnum;
 
 class DomainResource extends Resource
@@ -81,8 +85,12 @@ class DomainResource extends Resource
                         ->required()
                         ->maxLength(253)
                         ->regex('/^(?=.{1,253}$)((?!-)[\p{L}\p{N}-]{1,63}(?<!-)\.)+[\p{L}\p{N}-]{2,63}$/u')
-                        ->validationMessages(['regex' => 'Bitte einen gültigen Domainnamen ohne http:// und ohne Pfad eingeben.'])
-                        ->dehydrateStateUsing(fn (?string $state) => $state ? Domain::normalizeName($state) : $state)
+                        ->validationMessages(['regex' => 'Bitte einen gültigen Domainnamen eingeben, zum Beispiel beispiel.de.'])
+                        // Kopierte Adressen wie https://beispiel.de/ annehmen und das Ergebnis im Feld zeigen
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (?string $state, Set $set) => filled($state) ? $set('name', HostInput::domain($state)) : null)
+                        ->mutateStateForValidationUsing(fn (?string $state) => self::normalizeNameInput($state))
+                        ->dehydrateStateUsing(fn (?string $state) => self::normalizeNameInput($state))
                         ->unique(ignoreRecord: true),
                     Select::make('customer_id')
                         ->label('Kunde')
@@ -146,6 +154,8 @@ class DomainResource extends Resource
                     TagsInput::make('web_hosts')
                         ->label('Web-Hosts für A/AAAA und HTTPS-Zertifikat')
                         ->placeholder('Standard: Domain und www.')
+                        ->live()
+                        ->afterStateUpdated(fn (?array $state, Set $set) => $set('web_hosts', array_values(array_unique(array_map(HostInput::host(...), $state ?? [])))))
                         ->nestedRecursiveRules(['max:253', 'regex:/^[A-Za-z0-9.-]+$/']),
                     TagsInput::make('extra_ips')
                         ->label('Ausgehende Mailserver-IPs')
@@ -183,6 +193,11 @@ class DomainResource extends Resource
         ]);
     }
 
+    private static function normalizeNameInput(?string $name): ?string
+    {
+        return filled($name) ? Domain::normalizeName(HostInput::domain($name)) : $name;
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
@@ -192,10 +207,11 @@ class DomainResource extends Resource
                     ViewEntry::make('status_summary')
                         ->hiddenLabel()
                         ->view('filament.domain-status')
-                        ->state(fn (Domain $record) => [
+                        ->state(fn (Domain $record, Component $livewire) => [
                             'status' => $record->last_status,
                             'errors' => $record->latestRun?->results->where('status', CheckStatus::Error)->count() ?? 0,
                             'warnings' => $record->latestRun?->results->where('status', CheckStatus::Warning)->count() ?? 0,
+                            'checking' => $livewire instanceof ViewDomain && $livewire->checking,
                         ])
                         ->columnSpanFull(),
                     TextEntry::make('customer.name')->label('Kunde')->placeholder('–'),
@@ -298,7 +314,8 @@ class DomainResource extends Resource
                             $records->each(fn (Domain $d) => CheckDomainJob::dispatch($d, 'manual'));
                             Notification::make()->title($records->count().' Prüfung(en) gestartet')->success()->send();
                         }),
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription(fn (Collection $records) => self::deleteWarning($records)),
                 ]),
             ]);
     }
@@ -318,6 +335,11 @@ class DomainResource extends Resource
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('gray')
             ->action(function (Domain $record) {
+                if (CheckDomainJob::isPending($record)) {
+                    Notification::make()->title("Prüfung für {$record->name} läuft bereits")->info()->send();
+
+                    return;
+                }
                 CheckDomainJob::dispatch($record, 'manual');
                 Notification::make()
                     ->title("Prüfung für {$record->name} gestartet")
@@ -325,6 +347,21 @@ class DomainResource extends Resource
                     ->success()
                     ->send();
             });
+    }
+
+    /** @param  Collection<int, Domain>  $domains */
+    public static function deleteWarning(Collection $domains): string
+    {
+        $runs = CheckRun::query()->whereIn('domain_id', $domains->modelKeys())->count();
+        $history = match ($runs) {
+            0 => '',
+            1 => ' und 1 gespeicherte Prüfung',
+            default => ' und '.number_format($runs, 0, ',', '.').' gespeicherte Prüfungen',
+        };
+        $subject = $domains->count() === 1 ? $domains->first()->name : $domains->count().' Domains';
+        $verb = $runs > 0 || $domains->count() > 1 ? 'werden' : 'wird';
+
+        return "{$subject}{$history} {$verb} gelöscht. Das lässt sich nicht rückgängig machen.";
     }
 
     public static function getRelations(): array

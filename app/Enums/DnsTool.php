@@ -156,6 +156,12 @@ enum DnsTool: string
         };
     }
 
+    /** Werkzeuge, die nach einer Domain und nicht nach einem einzelnen Host fragen. */
+    public function expectsDomain(): bool
+    {
+        return in_array($this->inputLabel(), ['Domain', 'Domain oder SRV-Name'], true);
+    }
+
     public function placeholder(): string
     {
         return match ($this) {

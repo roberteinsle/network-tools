@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Domains\Pages;
 
 use App\Filament\Resources\Domains\DomainResource;
+use App\Models\Domain;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Collection;
 
 class EditDomain extends EditRecord
 {
@@ -15,7 +17,10 @@ class EditDomain extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->modalHeading('Domain löschen?')
+                ->modalDescription(fn (Domain $record) => DomainResource::deleteWarning(new Collection([$record])))
+                ->modalSubmitActionLabel('Domain löschen'),
         ];
     }
 }
