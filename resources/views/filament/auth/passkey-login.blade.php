@@ -12,7 +12,8 @@
                 x-on:click="busy = true; error = await window.NetworkToolsPasskeys.login(); busy = false"
                 style="width: 100%"
             >
-                Mit Passkey anmelden
+                <span x-show="! busy">Mit Passkey anmelden</span>
+                <span x-show="busy" x-cloak>Anmeldung läuft …</span>
             </x-filament::button>
 
             <p x-show="error" x-text="error" style="color: var(--danger-600); font-size: 0.875rem; text-align: center"></p>

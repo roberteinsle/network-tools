@@ -35,6 +35,31 @@ class CheckDomainJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(DomainChecker $checker): void
     {
-        $checker->run($this->domain, $this->trigger);
+        try {
+            $checker->run($this->domain, $this->trigger, fn (int $done, int $total) => Cache::put(
+                self::progressKey($this->domain),
+                ['done' => $done, 'total' => $total],
+                $this->timeout,
+            ));
+        } finally {
+            Cache::forget(self::progressKey($this->domain));
+        }
+    }
+
+    /** Bricht der Worker den Job ab (Zeitüberschreitung), läuft das finally in handle() nicht. */
+    public function failed(): void
+    {
+        Cache::forget(self::progressKey($this->domain));
+    }
+
+    /** @return array{done: int, total: int}|null  Fortschritt der laufenden Prüfung, null solange sie noch wartet */
+    public static function progress(Domain $domain): ?array
+    {
+        return Cache::get(self::progressKey($domain));
+    }
+
+    private static function progressKey(Domain $domain): string
+    {
+        return "domain-check-progress.{$domain->id}";
     }
 }

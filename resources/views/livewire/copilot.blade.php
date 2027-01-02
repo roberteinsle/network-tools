@@ -25,7 +25,7 @@
                     </x-filament::input.wrapper>
                 </div>
                 <x-filament::button color="gray" icon="heroicon-o-arrow-path" wire:click="ask(true)" wire:loading.attr="disabled" wire:target="ask,modelId">
-                    Neu generieren
+                    {{ $error ? 'Erneut versuchen' : 'Neu generieren' }}
                 </x-filament::button>
             </div>
 

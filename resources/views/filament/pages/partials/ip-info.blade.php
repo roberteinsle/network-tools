@@ -60,13 +60,14 @@
                 @if ($result['own'])
                     <div class="nt-ip-label">Deine öffentliche IP-Adresse</div>
                 @endif
-                <div class="nt-ip-hero" x-data="{ copied: false }">
+                {{-- @js nur in normalem HTML: in Attributen von <x-…>-Komponenten wertet Blade Direktiven nicht aus --}}
+                <div class="nt-ip-hero" x-data="{ copied: false, ip: @js($ip['ip']) }">
                     <span @class(['nt-ip-address', 'nt-ip-own' => $result['own']])>{{ $ip['ip'] }}</span>
                     <x-filament::icon-button
                         icon="heroicon-o-clipboard-document"
                         label="Adresse kopieren"
                         color="gray"
-                        x-on:click="navigator.clipboard.writeText(@js($ip['ip'])); copied = true; setTimeout(() => copied = false, 1500)"
+                        x-on:click="navigator.clipboard.writeText(ip); copied = true; setTimeout(() => copied = false, 1500)"
                     />
                     <span x-show="copied" x-cloak class="nt-ip-sub" style="margin: 0">kopiert</span>
                 </div>
@@ -171,7 +172,6 @@
     </div>
 
     @if ($points)
-        @vite('resources/js/ip-map.js')
         <x-filament::section>
             <x-slot name="heading">Karte</x-slot>
             <div

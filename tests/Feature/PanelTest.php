@@ -17,6 +17,7 @@ use App\Models\CheckRun;
 use App\Models\Customer;
 use App\Models\Domain;
 use App\Models\User;
+use App\Services\DomainChecker;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -213,6 +214,18 @@ class PanelTest extends TestCase
             ->assertSet('checking', true)
             ->assertNotDispatched(ViewDomain::CHECK_FINISHED);
         Queue::assertPushed(CheckDomainJob::class, 1);
+
+        // Der Worker meldet den Fortschritt
+        $page->assertDontSeeHtml('role="progressbar"');
+        $this->mock(DomainChecker::class)->shouldReceive('run')->once()->andReturnUsing(function ($domain, $trigger, $onProgress) use ($page) {
+            $onProgress(7, 19);
+            $page->call('refreshCheck')->assertSee('7 von 19 Prüfungen erledigt')->assertSeeHtml('aria-valuenow="7"');
+            Livewire::test(ViewDomain::class, ['record' => $this->domain->id])->assertSee('7 von 19 Prüfungen erledigt');
+
+            return new CheckRun;
+        });
+        (new CheckDomainJob($this->domain))->handle(app(DomainChecker::class));
+        $this->assertNull(CheckDomainJob::progress($this->domain));
 
         // Neu geöffnet zeigt die Seite die laufende Prüfung auch
         Livewire::test(ViewDomain::class, ['record' => $this->domain->id])->assertSet('checking', true);

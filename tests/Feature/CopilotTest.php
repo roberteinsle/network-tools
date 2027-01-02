@@ -259,7 +259,8 @@ class CopilotTest extends TestCase
         $this->model();
         Livewire::test(Copilot::class, ['domain' => 'example.com', 'results' => self::RESULTS])
             ->call('ask')
-            ->assertSee('Ratenlimit erreicht');
+            ->assertSee('Ratenlimit erreicht')
+            ->assertSee('Erneut versuchen');
     }
 
     #[Test]

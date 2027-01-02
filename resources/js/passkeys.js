@@ -16,7 +16,8 @@ window.NetworkToolsPasskeys = {
         try {
             const response = await Passkeys.verify({ remember: true });
             window.location.href = response?.redirect || '/admin';
-            return null;
+            // Nie auflösen: der Knopf bleibt gesperrt, bis die neue Seite da ist
+            return new Promise(() => {});
         } catch (error) {
             return message(error);
         }

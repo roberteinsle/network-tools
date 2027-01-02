@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Checks\Check;
 use App\Checks\CheckContext;
 use App\Checks\CheckOutcome;
 use App\Enums\CheckStatus;
@@ -12,6 +13,7 @@ use App\Models\CheckRun;
 use App\Models\Domain;
 use App\Support\Dns\DnsException;
 use App\Support\Dns\DnsResolver;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -28,11 +30,12 @@ class DomainChecker
         private readonly AlertNotifier $notifier,
     ) {}
 
-    public function run(Domain $domain, string $trigger = 'schedule'): CheckRun
+    /** @param  Closure(int, int): void|null  $onProgress  siehe evaluate() */
+    public function run(Domain $domain, string $trigger = 'schedule', ?Closure $onProgress = null): CheckRun
     {
         $started = now();
         $t0 = hrtime(true);
-        $outcomes = $this->evaluate($domain->loadMissing('customer'));
+        $outcomes = $this->evaluate($domain->loadMissing('customer'), onProgress: $onProgress);
 
         $previous = $domain->latestRun()->with('results')->first();
         $overall = CheckStatus::overall(array_map(fn (CheckOutcome $o) => $o->status(), $outcomes));
@@ -102,9 +105,10 @@ class DomainChecker
      * (auch für nicht gespeicherte Domains).
      *
      * @param  list<CheckType>|null  $only  nur diese Prüfungen (null = alle an der Domain aktiven)
+     * @param  Closure(int, int): void|null  $onProgress  vor der ersten und nach jeder Prüfung: erledigt, gesamt
      * @return array<string, CheckOutcome>
      */
-    public function evaluate(Domain $domain, ?array $only = null): array
+    public function evaluate(Domain $domain, ?array $only = null, ?Closure $onProgress = null): array
     {
         $settings = AppSetting::current();
         $ctx = new CheckContext(
@@ -115,11 +119,13 @@ class DomainChecker
         );
         $outcomes = [];
 
-        foreach ($this->registry->all() as $check) {
+        $checks = array_filter($this->registry->all(), fn (Check $check) => $only !== null
+            ? in_array($check->type(), $only, true)
+            : $domain->isCheckEnabled($check->type()));
+        $onProgress?->__invoke(0, count($checks));
+
+        foreach ($checks as $check) {
             $type = $check->type();
-            if ($only !== null ? ! in_array($type, $only, true) : ! $domain->isCheckEnabled($type)) {
-                continue;
-            }
             try {
                 $outcomes[$type->value] = $check->run($ctx);
             } catch (DnsException $e) {
@@ -128,6 +134,7 @@ class DomainChecker
                 Log::warning("Check {$type->value} für {$domain->name} fehlgeschlagen", ['exception' => $e]);
                 $outcomes[$type->value] = CheckOutcome::make()->add(CheckStatus::Unknown, 'Prüfung nicht möglich: '.mb_strimwidth($e->getMessage(), 0, 300, '…'));
             }
+            $onProgress?->__invoke(count($outcomes), count($checks));
         }
 
         return $outcomes;
