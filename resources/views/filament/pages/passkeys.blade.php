@@ -28,7 +28,8 @@
                     if (error === null) { name = ''; $wire.$refresh(); new FilamentNotification().title('Passkey gespeichert').success().send(); }
                 "
             >
-                Passkey hinzufügen
+                <span x-show="! busy">Passkey hinzufügen</span>
+                <span x-show="busy" x-cloak>Warte auf Passkey …</span>
             </x-filament::button>
 
             <p x-show="error" x-text="error" style="flex-basis: 100%; color: var(--danger-600); font-size: 0.875rem"></p>

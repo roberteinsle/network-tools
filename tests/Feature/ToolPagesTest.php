@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\FakeDnsResolver;
 use Tests\TestCase;
@@ -325,17 +326,29 @@ class ToolPagesTest extends TestCase
     {
         $this->fakeIpServices();
 
+        // Die Seite öffnet sofort, die Abfrage folgt danach
         $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
-            ->withHeader('X-XSRF-TOKEN', 'geheimes-token-123')
             ->get('/admin/tools/ip-info')
             ->assertOk()
+            ->assertSee('wire:init="loadOpened"', false)
+            ->assertDontSee('Mountain View');
+        Http::assertNothingSent();
+
+        Livewire::withHeaders(['REMOTE_ADDR' => '8.8.8.8', 'X-XSRF-TOKEN' => 'geheimes-token-123'])
+            ->test(Tool::class, ['tool' => 'ip-info'])
+            ->call('loadOpened')
+            ->assertDontSeeHtml('wire:init')
             ->assertSee('Deine Adresse')
             ->assertSee('Verbindungsdetails')
             ->assertSee('Mountain View')
             ->assertSee('user-agent')
             ->assertDontSee('geheimes-token-123');
 
-        $this->get('/admin/tools/ip-info?q=dns.google')->assertOk()->assertSee('8.8.8.8')->assertDontSee('Deine Adresse');
+        Livewire::withQueryParams(['q' => 'dns.google'])
+            ->test(Tool::class, ['tool' => 'ip-info'])
+            ->call('loadOpened')
+            ->assertSee('8.8.8.8')
+            ->assertDontSee('Deine Adresse');
     }
 
     #[Test]
@@ -351,27 +364,34 @@ class ToolPagesTest extends TestCase
         Livewire::test(Tool::class, ['tool' => 'ip-info'])->fillForm(['name' => 'kein gültiger wert'])->call('lookup')->assertHasFormErrors(['name']);
     }
 
+    /** Öffnet IP-Info wie ein Browser: Seite laden, dann die Abfrage über echte Anfragen mit allen Middlewares. */
+    private function openedIpInfo(string $remote, array $headers): string
+    {
+        $this->flushHeaders()->withServerVariables(['REMOTE_ADDR' => $remote])->withHeaders($headers);
+        $page = $this->get('/admin/tools/ip-info')->assertOk()->getContent();
+        preg_match_all('/wire:snapshot="([^"]+)"/', $page, $matches);
+        $snapshot = collect($matches[1])->map(fn (string $s) => html_entity_decode($s, ENT_QUOTES))
+            ->first(fn (string $s) => str_contains($s, 'loadOnOpen'));
+
+        return $this->withHeader('X-Livewire', '1')->postJson(app(HandleRequests::class)->getUpdateUri(), ['components' => [
+            ['snapshot' => $snapshot, 'updates' => [], 'calls' => [['method' => 'loadOpened', 'params' => [], 'metadata' => []]]],
+        ]])->assertOk()->json('components.0.effects.html');
+    }
+
     #[Test]
     public function ip_info_shows_the_browser_address_behind_cloudflare_not_the_edge(): void
     {
         $this->fakeIpServices();
 
         // Browser → Cloudflare-Edge → Coolify-Proxy → App
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.5'])
-            ->withHeaders(['X-Forwarded-For' => '104.22.83.46', 'CF-Connecting-IP' => '8.8.8.8'])
-            ->get('/admin/tools/ip-info')
-            ->assertOk()
-            ->assertSee('Deine öffentliche IP-Adresse')
-            ->assertSee('Mountain View')
-            ->assertSee('Cloudflare-Edge');
+        $html = $this->openedIpInfo('10.0.1.5', ['X-Forwarded-For' => '104.22.83.46', 'CF-Connecting-IP' => '8.8.8.8']);
+        $this->assertStringContainsString('Deine öffentliche IP-Adresse', $html);
+        $this->assertStringContainsString('Mountain View', $html);
+        $this->assertStringContainsString('Cloudflare-Edge', $html);
 
         // ohne Cloudflare davor wird CF-Connecting-IP ignoriert
-        $this->flushHeaders()
-            ->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
-            ->withHeader('CF-Connecting-IP', '9.9.9.9')
-            ->get('/admin/tools/ip-info')
-            ->assertOk()
-            ->assertSee('Mountain View')
-            ->assertDontSee('Cloudflare-Edge');
+        $html = $this->openedIpInfo('8.8.8.8', ['CF-Connecting-IP' => '9.9.9.9']);
+        $this->assertStringContainsString('Mountain View', $html);
+        $this->assertStringNotContainsString('Cloudflare-Edge', $html);
     }
 }

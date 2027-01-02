@@ -19,6 +19,10 @@ class ViewDomain extends ViewRecord
     #[Locked]
     public bool $checking = false;
 
+    /** @var array{done: int, total: int}|null Fortschritt der laufenden Prüfung, null solange sie noch wartet */
+    #[Locked]
+    public ?array $progress = null;
+
     /** Letzter Prüflauf vor der laufenden Prüfung, um danach ein neues Ergebnis zu erkennen. */
     #[Locked]
     public ?int $previousRunId = null;
@@ -30,6 +34,7 @@ class ViewDomain extends ViewRecord
         // Auch nach dem Anlegen, nach Neuladen und bei geplanten Prüfungen
         $this->previousRunId = $this->latestRunId();
         $this->checking = CheckDomainJob::isPending($this->record);
+        $this->progress = $this->checking ? CheckDomainJob::progress($this->record) : null;
     }
 
     public function startCheck(): void
@@ -38,6 +43,7 @@ class ViewDomain extends ViewRecord
         $this->previousRunId = $this->latestRunId();
         $this->checking = true;
         CheckDomainJob::dispatch($this->record, 'manual');
+        $this->progress = CheckDomainJob::progress($this->record);
     }
 
     public function refreshCheck(): void
@@ -46,12 +52,17 @@ class ViewDomain extends ViewRecord
             return;
         }
         if (CheckDomainJob::isPending($this->record)) {
-            $this->skipRender();
+            $progress = CheckDomainJob::progress($this->record);
+            if ($progress === $this->progress) {
+                $this->skipRender();
+            }
+            $this->progress = $progress;
 
             return;
         }
 
         $this->checking = false;
+        $this->progress = null;
         $this->record->refresh();
 
         // Beim Öffnen der Seite kann der Lauf schon gespeichert sein, während die Alarm-Mail noch rausgeht

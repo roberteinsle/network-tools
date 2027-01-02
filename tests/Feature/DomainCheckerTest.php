@@ -68,6 +68,22 @@ class DomainCheckerTest extends TestCase
     }
 
     #[Test]
+    public function progress_counts_only_the_enabled_checks(): void
+    {
+        $steps = [];
+        $note = function (int $done, int $total) use (&$steps) {
+            $steps[] = [$done, $total];
+        };
+
+        app(DomainChecker::class)->run(Domain::create(['name' => 'example.com']), onProgress: $note);
+        $this->assertSame([[0, 1], [1, 1]], $steps);
+
+        $steps = [];
+        app(DomainChecker::class)->run(Domain::create(['name' => 'example.org', 'disabled_checks' => [self::$type->value]]), onProgress: $note);
+        $this->assertSame([[0, 0]], $steps);
+    }
+
+    #[Test]
     public function status_change_and_config_change_trigger_mail(): void
     {
         $domain = Domain::create(['name' => 'example.com']);

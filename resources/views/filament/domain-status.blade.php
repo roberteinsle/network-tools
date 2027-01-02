@@ -1,5 +1,5 @@
 @php
-    /** @var array{status: ?\App\Enums\CheckStatus, errors: int, warnings: int, checking: bool} $state */
+    /** @var array{status: ?\App\Enums\CheckStatus, errors: int, warnings: int, checking: bool, progress: ?array{done: int, total: int}} $state */
     $state = $getState();
     $status = $state['status'];
     $color = $status?->getColor() ?? 'gray';
@@ -12,6 +12,10 @@
     .nt-status-label { font-size: 1.875rem; font-weight: 700; line-height: 1.15; color: var(--nt-status-color); }
     .nt-status-checking { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-weight: 600; }
     .nt-status-checking svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+    .nt-status-progress { margin-top: 0.5rem; max-width: 24rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+    .nt-status-bar { height: 0.5rem; margin-top: 0.375rem; border-radius: 999px; overflow: hidden; background: rgb(127 127 127 / 0.25); }
+    .nt-status-bar > div { height: 100%; border-radius: inherit; background: var(--primary-600); transition: width 0.3s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .nt-status-bar > div { transition: none; } }
     .nt-status-counts { margin-top: 0.125rem; font-size: 1rem; }
 </style>
 
@@ -33,3 +37,14 @@
         </div>
     @endif
 </div>
+
+{{-- Außerhalb von role="status", damit Screenreader nicht jeden Schritt ansagen --}}
+@if ($state['checking'] && $state['progress'])
+    @php(['done' => $done, 'total' => $total] = $state['progress'])
+    <div class="nt-status-progress">
+        {{ $done }} von {{ $total }} Prüfungen erledigt
+        <div class="nt-status-bar" role="progressbar" aria-label="Fortschritt der Prüfung" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $done }}">
+            <div style="width: {{ $total > 0 ? round($done / $total * 100) : 0 }}%"></div>
+        </div>
+    </div>
+@endif

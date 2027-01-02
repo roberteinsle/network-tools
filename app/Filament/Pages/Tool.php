@@ -52,6 +52,10 @@ class Tool extends Page
 
     public ?string $queried = null;
 
+    /** IP-Info: Seite sofort zeigen, die Abfrage folgt als eigene Anfrage (loadOpened). */
+    #[Locked]
+    public bool $loadOnOpen = false;
+
     /** IP-Info: was der Browser beim Aufruf mitgeschickt hat (ohne Cookies und Tokens). */
     #[Locked]
     public array $connection = [];
@@ -78,9 +82,24 @@ class Tool extends Page
             if ($q !== '' && ! filter_var($q, FILTER_VALIDATE_IP) && ! preg_match(self::HOST_PATTERN, $q)) {
                 return;
             }
-            $this->queried = $q !== '' ? $q : Cloudflare::clientIp(request());
-            $this->result = app(ToolRunner::class)->run(DnsTool::IpInfo, ['name' => $q !== '' ? $q : null, 'client_ip' => Cloudflare::clientIp(request())]);
+            $this->queried = $q !== '' ? $q : null;
+            $this->loadOnOpen = true;
         }
+    }
+
+    public function loadOpened(ToolRunner $runner): void
+    {
+        if (! $this->loadOnOpen) {
+            return;
+        }
+        $this->runIpInfo($runner, (string) $this->queried, $this->connection['ip']);
+    }
+
+    private function runIpInfo(ToolRunner $runner, string $name, ?string $clientIp): void
+    {
+        $this->loadOnOpen = false;
+        $this->queried = $name !== '' ? $name : $clientIp;
+        $this->result = $runner->run(DnsTool::IpInfo, ['name' => $name !== '' ? $name : null, 'client_ip' => $clientIp]);
     }
 
     private static function connection(): array
@@ -193,8 +212,7 @@ class Tool extends Page
         $name = $this->normalize((string) ($data['name'] ?? ''));
 
         if ($this->getTool() === DnsTool::IpInfo) {
-            $this->queried = $name !== '' ? $name : Cloudflare::clientIp(request());
-            $this->result = $runner->run(DnsTool::IpInfo, ['name' => $name !== '' ? $name : null, 'client_ip' => Cloudflare::clientIp(request())]);
+            $this->runIpInfo($runner, $name, Cloudflare::clientIp(request()));
 
             return;
         }

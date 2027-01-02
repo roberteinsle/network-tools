@@ -212,6 +212,7 @@ class DomainResource extends Resource
                             'errors' => $record->latestRun?->results->where('status', CheckStatus::Error)->count() ?? 0,
                             'warnings' => $record->latestRun?->results->where('status', CheckStatus::Warning)->count() ?? 0,
                             'checking' => $livewire instanceof ViewDomain && $livewire->checking,
+                            'progress' => $livewire instanceof ViewDomain ? $livewire->progress : null,
                         ])
                         ->columnSpanFull(),
                     TextEntry::make('customer.name')->label('Kunde')->placeholder('–'),

@@ -13,6 +13,7 @@
         h1 { font-size:1.25rem; margin:0 0 8px; }
         p { color:var(--muted); margin:0 0 24px; }
         button, a.btn { display:inline-block; background:var(--btn); color:#fff; border:0; border-radius:8px; padding:10px 20px; font-size:1rem; cursor:pointer; text-decoration:none; }
+        button:disabled { opacity:.7; cursor:default; }
     </style>
 </head>
 <body>
@@ -20,7 +21,8 @@
     @if ($valid)
         <h1>Anmelden bei {{ config('app.name') }}</h1>
         <p>Bestätige die Anmeldung mit einem Klick.</p>
-        <form method="POST" action="{{ $action }}">
+        {{-- Der Link gilt nur einmal: ein zweiter Klick würde „Link ungültig“ zeigen --}}
+        <form method="POST" action="{{ $action }}" onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Anmeldung läuft …'">
             @csrf
             <button type="submit" autofocus>Jetzt anmelden</button>
         </form>
